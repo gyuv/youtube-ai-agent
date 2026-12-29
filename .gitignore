@@ -96,6 +96,7 @@ __pycache__/
 
 # YouTube Automation OS: rebuildable renders stay out of git, chosen source assets stay in
 pipeline/*/*/work/
+_site/
 !pipeline/*/*/thumbnail_*.jpg
 !pipeline/*/*/thumbnail_*.png
 !pipeline/*/*/assets/*

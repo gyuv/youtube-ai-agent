@@ -124,6 +124,21 @@ class YouTube:
             raise
         return [{"id": t["id"], "text": t["snippet"]["topLevelComment"]["snippet"]["textDisplay"], "replied": t["snippet"]["totalReplyCount"] > 0} for t in res.get("items", [])]
 
+    def transcript(self, video_id: str) -> str:
+        """The video's own captions as .srt, or "" when there are none this account may download."""
+        try:
+            tracks = self.call(self.data.captions().list(part="snippet", videoId=video_id)).get("items", [])
+            tracks.sort(key=lambda t: (t["snippet"].get("trackKind", "").lower() == "asr", not t["snippet"].get("language", "").startswith(self.cfg["language"])))
+            if not tracks:
+                return ""
+            body = self.call(self.data.captions().download(id=tracks[0]["id"], tfmt="srt"))
+        except YtosError as error:
+            if "quota" in str(error).lower():
+                raise
+            print(f"::warning::No transcript for {video_id}: {error}")
+            return ""
+        return body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+
     # ── Analytics ──
 
     def report(self, video_id: str, start: str, end: str, metrics: str, dimensions: str | None = None, **extra) -> list[dict]:

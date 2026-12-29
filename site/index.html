@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Channel desk</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f3ee;--card:#fffdf9;--ink:#21201d;--dim:#6a655b;--line:#ddd7ca;--go:#0f6b4f;--go-ink:#fff;--warn:#8a5a00;--bad:#a8321f}
+@media(prefers-color-scheme:dark){:root{--bg:#171613;--card:#22201c;--ink:#f0ece3;--dim:#a9a294;--line:#3a362f;--go:#62c9a2;--go-ink:#0c211a;--warn:#e6b45a;--bad:#ff9280}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:980px;margin:auto;padding:0 16px}
+header{padding-top:22px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:22px;margin:0 auto 0 0}h2{font-size:18px;margin:34px 0 10px}h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+p{margin:6px 0}a{color:inherit}
+.dim{color:var(--dim);font-size:14px}.WARN{color:var(--warn)}.FAIL{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.review{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px}
+@media(max-width:640px){.review{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;max-height:70vh;background:#000;border-radius:8px;display:block}
+.button{display:inline-block;padding:11px 16px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.go{background:var(--go);border-color:var(--go);color:var(--go-ink);font-weight:600}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul{margin:6px 0;padding-left:20px}details{margin:8px 0}summary{cursor:pointer}
+.idea{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;max-width:100%}input{flex:1 1 220px;min-width:0}
+</style>
+</head>
+<body>
+<header><h1>Channel desk</h1><span class="dim" id="updated">Loading</span></header>
+<main id="main"></main>
+<script>
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const when = t => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const num = n => n == null ? "not yet" : Number(n).toLocaleString();
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let repo;
+const issue = (title, body) => `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+const link = (text, href, cls) => el("a", { textContent: text, href, className: cls || "", target: "_blank", rel: "noopener" });
+const table = (heads, rows) => el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ...heads.map(h => el("th", { textContent: h }))), ...rows.map(r => el("tr", {}, ...r.map(c => el("td", { className: typeof c === "string" && /^[\d,.:%]+$/.test(c) ? "n" : "" }, c))))));
+
+function review(v, channel) {
+  const blocked = v.problems.some(p => p.level === "FAIL");
+  const player = v.preview ? el("div", {}, el("video", { controls: true, playsInline: true, preload: "metadata", src: v.preview }), el("p", { className: "dim" }, link("Won't play? Download it", v.preview))) : el("p", { className: "dim", textContent: "This one was rendered on a computer, so there is no online preview." });
+  const info = el("div", {}, el("h3", { textContent: v.title }), el("p", { className: "dim", textContent: `${channel.name}, ${v.format}, ${v.seconds ? clock(v.seconds) : ""}` }),
+    v.problems.length ? el("ul", {}, ...v.problems.map(p => el("li", { className: p.level, textContent: p.message }))) : el("p", { className: "dim", textContent: "Passed every check." }),
+    el("details", {}, el("summary", { textContent: "Script" }), ...v.lines.map(l => el("p", {}, el("span", { className: "dim", textContent: l.section + "  " }), l.text))));
+  if (v.status === "APPROVED") info.append(el("p", { textContent: channel.connected && channel.channel_id_set ? "Approved, upload starting." : "Approved. It posts once this channel is connected to YouTube." }));
+  else if (blocked) info.append(el("p", { textContent: "Can't be approved yet. The daily run tries missing images again." }));
+  else if (v.preview) info.append(el("p", {}, link("Approve and schedule", issue(`Approve: ${v.channel}/${v.video_id} @ ${v.sha}`, "I watched this video and approve it for YouTube. Press the green button to send."), "button go")));
+  return el("article", { className: "card review" }, player, info);
+}
+
+function draw(d) {
+  repo = d.repo;
+  const by = Object.fromEntries(d.channels.map(c => [c.key, c])), out = [];
+  document.getElementById("updated").textContent = "Updated " + when(d.updated);
+  const off = d.channels.filter(c => !c.connected || !c.channel_id_set);
+  if (off.length) out.push(el("section", { className: "card", style: "margin-top:20px" }, el("h3", { className: "WARN", textContent: `${off.map(c => c.name).join(" and ")} can't post yet` }), el("p", {}, "Videos are made, but uploads and stats need the YouTube connection. ", link("How to connect", `https://github.com/${repo}/blob/HEAD/docs/youtube-os.md#setup`))));
+  const waiting = d.videos.filter(v => v.status === "RENDERED" || v.status === "APPROVED");
+  out.push(el("h2", { textContent: "Ready to watch" }), ...(waiting.length ? waiting.map(v => review(v, by[v.channel])) : [el("p", { className: "dim" }, "Nothing is waiting for you. ", link("See what is running", `https://github.com/${repo}/actions`))]));
+  const making = d.videos.filter(v => v.status === "SCRIPTED" || v.status === "IDEATED");
+  if (making.length) out.push(el("h2", { textContent: "Being made" }), el("ul", {}, ...making.map(v => el("li", { textContent: `${by[v.channel].name}: ${v.title}` }))));
+  const live = d.videos.filter(v => v.youtube.url);
+  out.push(el("h2", { textContent: "On YouTube" }), live.length ? table(["Video", "Goes live", "Views", "Click rate", "Watched", "Result"], live.map(v => {
+    const c = Object.values(v.checkpoints).filter(x => x.views != null).pop() || {};
+    return [link(v.title, v.youtube.url), when(v.youtube.published_at || v.youtube.publish_at), num(v.views), c.ctr_pct == null ? "not yet" : c.ctr_pct + "%", c.average_view_pct == null ? "not yet" : Math.round(c.average_view_pct) + "%", (c.label || "").replaceAll("_", " ").toLowerCase()];
+  })) : el("p", { className: "dim", textContent: "Nothing posted from here yet." }));
+  const drops = d.channels.flatMap(c => c.drops);
+  if (drops.length) out.push(el("h2", { textContent: "Where people stop watching" }), table(["Video", "Left at", "Lost", "Just before", "Likely reason"], drops.map(x => [link(x.title, `https://youtu.be/${encodeURIComponent(x.id)}?t=${Math.floor(x.at)}`), clock(x.at), Math.round(x.lost_pct) + "%", x.said || "no transcript", (x.reason || "unclear").replaceAll("_", " ")])));
+  const lessons = d.channels.flatMap(c => c.lessons.map(l => `${c.name}: ${l}`));
+  if (lessons.length) out.push(el("h2", { textContent: "What the scripts have learned" }), el("ul", {}, ...lessons.map(l => el("li", { textContent: l }))));
+  if (d.swaps.length) out.push(el("h2", { textContent: "Title swaps" }), table(["New title", "Status", "Click rate before", "After"], d.swaps.map(s => [s.to_title, s.status.toLowerCase(), s.ctr_before + "%", s.ctr_after == null ? "not yet" : s.ctr_after + "%"])));
+  const make = (c, topic) => issue(`Make: ${c} | ${topic}`, "Press the green button to start making this video.");
+  out.push(el("h2", { textContent: "Make the next one" }));
+  for (const c of d.channels) out.push(el("section", { className: "card" }, el("h3", { textContent: c.name }), ...c.next.map(t => el("div", { className: "idea" }, el("span", { textContent: t }), link("Make it", make(c.key, t), "button")))));
+  const pick = el("select", { ariaLabel: "Channel" }, ...d.channels.map(c => el("option", { value: c.key, textContent: c.name }))), text = el("input", { ariaLabel: "Your own topic", placeholder: "Your own topic", required: true, minLength: 3, maxLength: 120 });
+  out.push(el("form", { onsubmit: e => { e.preventDefault(); window.open(make(pick.value, text.value.trim()), "_blank", "noopener"); } }, pick, text, el("button", { className: "button", textContent: "Make it" })));
+  out.push(el("p", { className: "dim", style: "margin:28px 0" }, "Buttons open GitHub with everything filled in. They only work when you are signed in as the owner."));
+  document.getElementById("main").replaceChildren(...out);
+}
+fetch("data.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(draw)
+  .catch(e => { document.getElementById("updated").textContent = ""; document.getElementById("main").textContent = `The data didn't load (${e.message}). Reload in a minute.`; });
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ from ytos.state import all_states, approval_problems
 from ytos.youtube import YouTube
 
 PACKAGES = {"edge_tts": "edge-tts", "googleapiclient": "google-api-python-client", "google.oauth2": "google-auth"}
-WORKFLOWS = ["yt-render.yml", "yt-post.yml", "yt-monitor.yml", "generate.yml", "autopilot.yml", "pinterest-worker.yml"]
+WORKFLOWS = ["yt-render.yml", "yt-post.yml", "yt-monitor.yml", "yt-site.yml", "generate.yml", "autopilot.yml", "pinterest-worker.yml"]
 results: list[str] = []
 
 

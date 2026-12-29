@@ -31,7 +31,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: yt-render
+  # Requests with a topic run side by side; GitHub would drop all but the newest from a queue.
+  group: yt-render-${{ inputs.topic && github.run_id || 'daily' }}
   cancel-in-progress: false
 
 jobs:
@@ -82,8 +83,11 @@ jobs:
           fi
 
       - name: Render
+        env:
+          NEW_ID: ${{ steps.write.outputs.video_id }}
         run: |
-          if [[ -n "$CHANNEL" && -n "$VIDEO_ID" ]]; then python scripts/render.py "$CHANNEL" "$VIDEO_ID"
+          if [[ -n "$CHANNEL" && -n "$VIDEO_ID$NEW_ID" ]]; then python scripts/render.py "$CHANNEL" "${VIDEO_ID:-$NEW_ID}"
+          elif [[ -n "$TOPIC" ]]; then echo "No script, nothing to render"
           else python scripts/render.py --pending
           fi
 

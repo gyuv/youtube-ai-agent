@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-improving memory: observe -> journal -> (seen on 2 videos) -> lesson -> preflight check.
 
-  lessons_engine.py rules CHANNEL                         active rules, for the next script
+  lessons_engine.py rules CHANNEL                         active rules and one-off hints, for the next script
   lessons_engine.py observe CHANNEL VIDEO_ID PATTERN "what happened" [--rule "what to do"]
   lessons_engine.py retire LESSON_ID                      stop applying a lesson
   lessons_engine.py sync                                  rewrite the checks in preflight_check.py
@@ -29,6 +29,14 @@ def _load() -> dict:
 
 def active_rules(channel_name: str) -> list[str]:
     return [l["rule"] for l in _load()["lessons"] if l["channel"] == channel_name and l["status"] == "active"]
+
+
+def hints(channel_name: str, limit: int = 4) -> list[str]:
+    """Newest things seen on one video so far: worth avoiding, not yet a rule."""
+    data = _load()
+    ruled = {l["pattern"] for l in data["lessons"] if l["channel"] == channel_name}  # retired ones stay out too
+    seen = [o for o in data["observations"] if o["channel"] == channel_name and o["pattern"] not in ruled and o["rule"]]
+    return [f"{o['rule']} (seen once: {o['note'][:200]})" for o in seen[-limit:]]
 
 
 def detect(cfg: dict, fmt: dict, facts: dict, snapshot: dict) -> list[dict]:
@@ -129,7 +137,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "rules":
         channel(args.channel)
-        print("\n".join(f"- {r}" for r in active_rules(args.channel)) or "No lessons yet")
+        print("\n".join(f"- {r}" for r in active_rules(args.channel) + hints(args.channel)) or "No lessons yet")
     elif args.command == "observe":
         promoted = observe(args.channel, args.video_id, args.pattern, args.note, args.rule)
         print(f"Promoted to lesson {promoted}" if promoted else "Recorded")

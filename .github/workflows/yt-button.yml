@@ -1,0 +1,66 @@
+name: YT button
+
+# The dashboard's buttons open a prefilled issue. This runs it, for the repository owner only.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: yt-button-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  act:
+    if: >-
+      github.event.issue.user.login == github.repository_owner &&
+      (startsWith(github.event.issue.title, 'Approve: ') || startsWith(github.event.issue.title, 'Make: '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Untrusted text: only ever read through the environment.
+      TITLE: ${{ github.event.issue.title }}
+      BY: ${{ github.event.issue.user.login }}
+      NUMBER: ${{ github.event.issue.number }}
+      CONNECTED: ${{ secrets.YT_REFRESH_TOKEN_KIDZULAGUM && 'kidzulagum' || '' }} ${{ secrets.YT_REFRESH_TOKEN_JUU_MUU && 'juu-muu' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests tzdata
+
+      - name: Do it
+        id: act
+        run: python scripts/site_action.py
+
+      - name: Save pipeline state
+        run: scripts/ci_commit.sh "Dashboard button (issue $NUMBER)"
+
+      - name: Start the next workflow
+        env:
+          START: ${{ steps.act.outputs.start }}
+          CHANNEL: ${{ steps.act.outputs.channel }}
+          VIDEO_ID: ${{ steps.act.outputs.video_id }}
+          TOPIC: ${{ steps.act.outputs.topic }}
+        run: |
+          if [[ "$START" == post ]]; then gh workflow run yt-post.yml --ref "$GITHUB_REF_NAME" -f action=upload -f channel="$CHANNEL" -f video_id="$VIDEO_ID"
+          elif [[ "$START" == render ]]; then gh workflow run yt-render.yml --ref "$GITHUB_REF_NAME" -f channel="$CHANNEL" -f topic="$TOPIC"
+          fi
+
+      - name: Reply
+        if: always()
+        env:
+          REPLY: ${{ steps.act.outputs.reply }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OK: ${{ job.status == 'success' }}
+        run: |
+          if [[ "$OK" == true ]]; then gh issue close "$NUMBER" --comment "$REPLY"
+          else gh issue comment "$NUMBER" --body "That didn't work. The reason is at the end of the log: $RUN"
+          fi

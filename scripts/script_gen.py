@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 
 import lessons_engine
@@ -27,7 +28,7 @@ def prompt_for(cfg: dict, topic: str, fmt_name: str) -> str:
     fmt = cfg["formats"][fmt_name]
     short = fmt_name == "short"
     who = list(cfg["voices"])
-    rules = "\n".join(f"- {r}" for r in lessons_engine.active_rules(cfg["key"])) or "- none yet"
+    rules = "\n".join(f"- {r}" for r in lessons_engine.active_rules(cfg["key"]) + lessons_engine.hints(cfg["key"])) or "- none yet"
     size = ("8 to 10 shots, 70 to 100 spoken words in all. Each shot has one line of 7 to 12 words" if short
             else "18 to 22 shots, 240 to 320 spoken words in all. Each shot has 2 lines of 5 to 10 words. Use 4 to 6 section names")
     return f"""Write a YouTube {'Short' if short else 'video'} for the channel "{cfg['name']}".
@@ -195,7 +196,10 @@ def main() -> int:
     if not args.fill:
         if not args.channel:
             parser.error("give a CHANNEL, or --fill")
-        generate(args.channel, args.topic, args.format)
+        video_id = generate(args.channel, args.topic, args.format)["video_id"]
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                fh.write(f"video_id={video_id}\n")
         return 0
     failed = 0
     for name in channels():

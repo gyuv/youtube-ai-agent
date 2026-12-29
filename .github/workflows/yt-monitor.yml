@@ -46,6 +46,10 @@ jobs:
         id: monitor
         run: python scripts/monitor.py
 
+      - name: Find where people stop watching
+        if: always()
+        run: python scripts/retention_audit.py
+
       - name: Health check
         if: always()
         run: |
@@ -61,7 +65,7 @@ jobs:
         run: |
           [[ -f memory/monitor_report.md ]] || { echo "::error::No report was written"; exit 1; }
           title="YouTube report, week $(date -u +%G-W%V)"
-          { tail -n +3 memory/monitor_report.md; echo; echo "## Health"; echo; echo '```'; cat doctor.txt; echo '```'; } | head -c 60000 > body.md
+          { tail -n +3 memory/monitor_report.md; echo; cat memory/retention_report.md; echo; echo "## Health"; echo; echo '```'; cat doctor.txt; echo '```'; } | head -c 60000 > body.md
           gh label create yt-monitor --color B4430F --description "Weekly channel report" 2>/dev/null || true
           number=$(gh issue list --label yt-monitor --state open --limit 50 --json number,title | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')
           if [[ -n "$number" ]]; then gh issue edit "$number" --body-file body.md

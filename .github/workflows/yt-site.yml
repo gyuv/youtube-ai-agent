@@ -1,0 +1,48 @@
+name: YT site
+
+# Publishes the dashboard to GitHub Pages. Needs Settings > Pages > Source: GitHub Actions, once.
+
+on:
+  workflow_run:
+    workflows: [YT render, YT post, YT monitor, YT button]
+    types: [completed]
+  push:
+    branches: [claude/epic-cannon-4u9o4s]
+    paths: ["site/**", "scripts/build_site.py", "config/channels.json", "pipeline/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: yt-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Every new issue starts YT button; most are skipped and change nothing.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      CONNECTED: ${{ secrets.YT_REFRESH_TOKEN_KIDZULAGUM && 'kidzulagum' || '' }} ${{ secrets.YT_REFRESH_TOKEN_JUU_MUU && 'juu-muu' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests tzdata
+      - run: python scripts/build_site.py _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deploy
