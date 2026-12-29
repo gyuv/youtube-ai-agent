@@ -203,6 +203,9 @@ def main() -> int:
         return 0
     failed = 0
     for name in channels():
+        if channel(name).get("auto_make") is False:
+            print(f"{name}: auto_make is off in config/channels.json")
+            continue
         waiting = [s for s in all_states("SCRIPTED", "RENDERED", "APPROVED") if s["channel"] == name]
         if len(waiting) >= QUEUE:
             print(f"{name}: {len(waiting)} waiting for you, not making more")

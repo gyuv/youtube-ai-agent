@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -89,6 +90,16 @@ def punctuated(line: dict, words: list[dict]) -> list[dict]:
     return [{**w, "text": t} for w, t in zip(words, shown)] if len(shown) == len(words) else words
 
 
+def image_prompt(visual: str, cfg: dict) -> str:
+    """Image models don't know the hosts' names and draw people instead, so say what each one is."""
+    named = False
+    for name, look in cfg["looks"].items():
+        visual, count = re.subn(rf"\b{name}\b", look, visual, flags=re.I)
+        named = named or count > 0
+    cast = "" if named else f" Characters: {'; '.join(cfg['looks'].values())}."
+    return f"{cfg['visual_style']}. {visual}.{cast} No text"
+
+
 class Renderer:
     def __init__(self, state: dict):
         self.state, self.folder, self.cfg = state, folder_of(state), channel(state["channel"])
@@ -133,7 +144,7 @@ class Renderer:
             return self.pinterest(shot, source), "pinterest"
         if kind != "auto":
             raise YtosError(f"{shot['id']}: unknown source type {kind!r} (auto, file or pinterest)")
-        prompt = f"{shot['visual']}. Characters: {self.cfg['hosts']}. {self.cfg['visual_style']}, no text"
+        prompt = image_prompt(shot["visual"], self.cfg)
         seed = int(shot.get("seed") or int(key_of(self.state["channel"], self.state["video_id"]), 16) % 2**31)
         path = self.work / "visuals" / f"{key_of(prompt, seed, self.fmt['width'], self.fmt['height'])}.jpg"
         note = path.with_suffix(".json")
