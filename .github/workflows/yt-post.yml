@@ -1,0 +1,87 @@
+name: YT post
+
+# By hand only. Uploads one APPROVED video, or applies queued title/thumbnail swaps.
+# scripts/upload.py refuses anything not approved or changed since approval.
+#
+# Secrets: YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, and one refresh token per channel. The token
+# names differ from generate.yml's YOUTUBE_REFRESH_TOKEN on purpose: that workflow publishes daily
+# with no approval step, and would start doing so as soon as that secret exists.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [upload, dry-run, apply-swaps]
+        default: upload
+      channel:
+        type: choice
+        options: [kidzulagum, juu-muu]
+      video_id:
+        description: Video id (for upload and dry-run)
+        type: string
+      publish_at:
+        description: e.g. 2027-01-05T18:30:00+05:30 (blank = the channel's next free slot)
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yt-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VIDEO_ID: ${{ inputs.video_id }}
+      PUBLISH_AT: ${{ inputs.publish_at }}
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN_KIDZULAGUM: ${{ secrets.YT_REFRESH_TOKEN_KIDZULAGUM }}
+      YT_REFRESH_TOKEN_JUU_MUU: ${{ secrets.YT_REFRESH_TOKEN_JUU_MUU }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements-ytos.txt
+      - run: pip install -q -r scripts/requirements-ytos.txt
+
+      - name: Download the approved render
+        if: inputs.action != 'apply-swaps'
+        run: python scripts/pipeline.py fetch "$CHANNEL" "$VIDEO_ID"
+
+      - name: Dry run
+        if: inputs.action == 'dry-run'
+        run: python scripts/upload.py "$CHANNEL" "$VIDEO_ID" --publish-at "$PUBLISH_AT" --dry-run
+
+      # The claim is pushed before anything is sent, so a crash can never lead to a second upload.
+      - name: Claim the upload
+        if: inputs.action == 'upload'
+        run: |
+          python scripts/upload.py "$CHANNEL" "$VIDEO_ID" --publish-at "$PUBLISH_AT" --reserve
+          scripts/ci_commit.sh "Claim upload of $CHANNEL/$VIDEO_ID"
+
+      - name: Upload
+        if: inputs.action == 'upload'
+        run: python scripts/upload.py "$CHANNEL" "$VIDEO_ID"
+
+      - name: Remove the preview
+        if: inputs.action == 'upload'
+        continue-on-error: true
+        run: gh release delete-asset yt-previews "$CHANNEL--$VIDEO_ID.mp4" --yes
+
+      - name: Apply queued swaps
+        if: inputs.action == 'apply-swaps'
+        run: python scripts/ab_swap.py apply
+
+      - name: Save pipeline state
+        if: always() && inputs.action != 'dry-run'
+        run: scripts/ci_commit.sh "Post update (run $GITHUB_RUN_ID)"

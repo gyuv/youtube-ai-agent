@@ -1,0 +1,77 @@
+{
+  "defaults": {
+    "timezone": "Asia/Kolkata",
+    "privacy": "public",
+    "auto_apply_swaps": false,
+    "min_impressions_for_swap": 200,
+    "baseline_videos": 20,
+    "baseline_min_videos": 5,
+    "outlier_multiple": 3.0,
+    "underperformer_multiple": 0.5,
+    "formats": {
+      "short": { "width": 1080, "height": 1920, "min_seconds": 12, "max_seconds": 60, "pattern_interrupt_seconds": 5, "caption_words": 3 },
+      "long": { "width": 1920, "height": 1080, "min_seconds": 60, "max_seconds": 900, "pattern_interrupt_seconds": 60, "caption_words": 6 }
+    }
+  },
+  "channels": {
+    "kidzulagum": {
+      "name": "Kidzulagum",
+      "youtube_channel_id": null,
+      "refresh_token_env": "YT_REFRESH_TOKEN_KIDZULAGUM",
+      "language": "en",
+      "made_for_kids": true,
+      "category_id": "27",
+      "default_format": "long",
+      "publish_time": "06:30",
+      "ctr_threshold_pct": 4.0,
+      "niche": "2.5D animated early learning for toddlers and preschoolers (ages 2-5)",
+      "tone": "Slow, warm, cheerful, interactive. Ask, pause, repeat. No scary, sad or unsafe content; no brands; no real people.",
+      "hosts": "Milo, a fluffy white Persian cat with big round blue eyes and a small red bow tie; Coco, a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow",
+      "visual_style": "2.5D animated kids cartoon, ultra-cute, oversized expressive eyes, bright vibrant primary colors, soft studio lighting, clean background",
+      "caption_color": "#FFD93D",
+      "voices": {
+        "milo": { "voice": "en-US-AnaNeural", "rate": "-10%", "pitch": "-4Hz" },
+        "coco": { "voice": "en-US-AnaNeural", "rate": "-8%", "pitch": "+12Hz" },
+        "narrator": { "voice": "en-US-AriaNeural", "rate": "-10%", "pitch": "+0Hz" }
+      },
+      "music_dir": "kidzulagum/music",
+      "topics_file": "kidzulagum/topics.txt",
+      "topics": []
+    },
+    "juu-muu": {
+      "name": "Juu-Muu",
+      "youtube_channel_id": null,
+      "refresh_token_env": "YT_REFRESH_TOKEN_JUU_MUU",
+      "language": "en",
+      "made_for_kids": false,
+      "category_id": "23",
+      "default_format": "short",
+      "publish_time": "19:00",
+      "ctr_threshold_pct": 4.0,
+      "niche": "Cute, funny, relatable slice-of-life animated Shorts starring Juu (panda boyfriend) and Muu (rabbit girlfriend)",
+      "tone": "Wholesome relationship comedy: one relatable moment, 4-6 punchy lines, a punchline at the end.",
+      "hosts": "Juu, a panda-headed human boy in black, white and dark grey clothes; Muu, a rabbit-headed human girl with long white ears in pastel pink, white and cream clothes",
+      "visual_style": "3D animated cute aesthetic, vibrant, cozy, cinematic soft lighting, highly expressive animal faces",
+      "caption_color": "#FF8FC7",
+      "voices": {
+        "juu": { "voice": "en-US-GuyNeural", "rate": "+4%", "pitch": "-2Hz" },
+        "muu": { "voice": "en-US-JennyNeural", "rate": "+8%", "pitch": "+8Hz" },
+        "narrator": { "voice": "en-US-AriaNeural", "rate": "+5%", "pitch": "+0Hz" }
+      },
+      "music_dir": null,
+      "topics_file": null,
+      "topics": [
+        "Juu and Muu fight over the blanket at 3 AM",
+        "Deciding what to eat for dinner takes 2 hours",
+        "Just one more game vs. dinner is getting cold",
+        "Muu drags Juu on a shopping trip",
+        "Juu tries to cook a surprise breakfast",
+        "Who controls the TV remote",
+        "Juu forgets their anniversary (almost)",
+        "Muu reorganises Juu's gaming setup",
+        "Rainy day indoors with nothing to do",
+        "Juu tries to take the perfect photo of Muu"
+      ]
+    }
+  }
+}
