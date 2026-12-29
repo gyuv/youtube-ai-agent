@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 
 import lessons_engine
@@ -195,7 +196,10 @@ def main() -> int:
     if not args.fill:
         if not args.channel:
             parser.error("give a CHANNEL, or --fill")
-        generate(args.channel, args.topic, args.format)
+        video_id = generate(args.channel, args.topic, args.format)["video_id"]
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                fh.write(f"video_id={video_id}\n")
         return 0
     failed = 0
     for name in channels():
