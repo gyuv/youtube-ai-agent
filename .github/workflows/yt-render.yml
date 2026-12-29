@@ -4,7 +4,8 @@ name: YT render
 # every SCRIPTED video. By hand: render one video, or give a channel and topic to make a new one.
 # Nothing here uploads to YouTube. The videos wait for review as the run's artifact (30 days).
 #
-# Every secret is optional: with none, keyless Pollinations writes scripts and makes images.
+# Every secret is optional: with none, GitHub Models or Pollinations writes scripts and Pollinations
+# makes images.
 
 on:
   schedule:
@@ -28,6 +29,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: yt-render
@@ -43,6 +45,7 @@ jobs:
       VIDEO_ID: ${{ inputs.video_id }}
       TOPIC: ${{ inputs.topic }}
       FORMAT: ${{ inputs.format != 'default' && inputs.format || '' }}
+      GITHUB_MODELS_TOKEN: ${{ github.token }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}

@@ -69,7 +69,8 @@ def package(data: dict, topic: str, cfg: dict) -> dict[str, object]:
             out.append(f"[TEXT: {one_line(shot['on_screen_text'], 60)}]")
         for line in shot.get("lines") or []:
             if one_line(line.get("text")):
-                out.append(f"{one_line(line.get('speaker')).lower()}: {one_line(line['text'])}")
+                who = one_line(line.get("speaker")).lower()
+                out.append(f"{'narrator' if who.startswith('narrat') else who}: {one_line(line['text'])}")
         out.append("")
     text = "\n".join(out)
     try:

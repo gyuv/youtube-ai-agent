@@ -41,6 +41,8 @@ jobs:
 
   smoke:
     runs-on: ubuntu-latest
+    permissions: { contents: read, models: read }
+    env: { GITHUB_MODELS_TOKEN: "${{ github.token }}" }
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
