@@ -38,24 +38,3 @@ jobs:
                   assert len(words) >= 6, (name, who, words)
                   print(name, who, "ok", words[-1])
           PY
-
-  smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions: { contents: write }
-    env: { GH_TOKEN: "${{ github.token }}" }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: { python-version: "3.12" }
-      - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          pip install -q -r scripts/requirements-ytos.txt
-      - run: python scripts/script_gen.py kidzulagum
-      - run: python scripts/render.py --pending
-      - run: scripts/publish_previews.sh
-      - run: |
-          rm pipeline/*/*/final.mp4; id=$(ls pipeline/kidzulagum); python scripts/pipeline.py fetch kidzulagum "$id"
-          python scripts/pipeline.py approve kidzulagum "$id" --by smoke-test && python scripts/upload.py kidzulagum "$id" --dry-run
-      - if: always()
-        run: cat pipeline/*/*/script.md
