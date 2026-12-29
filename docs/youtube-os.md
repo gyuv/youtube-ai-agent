@@ -12,7 +12,7 @@ need the Vercel studio.
 | --- | --- | --- |
 | `yt-render.yml` | daily, by hand | Writes one script a day per channel until 2 videos wait for you, renders them, and puts them on the `yt-previews` release to watch |
 | `yt-post.yml` | by hand only | Uploads one approved video, or applies title swaps |
-| `yt-monitor.yml` | daily, by hand | Stats, lessons, swap queue, reply drafts, weekly issue, health check |
+| `yt-monitor.yml` | daily, by hand | Stats, where people stop watching (older uploads too), lessons, swap queue, reply drafts, weekly issue, health check |
 
 ## Setup
 
@@ -46,7 +46,7 @@ pipeline/{channel}/{video_id}/
   preview_report.md, qa.json, timeline.json, chapters.json, captions.srt
   review_notes.json, repurpose.md, draft_replies.md
   final.mp4, work/                   not in git
-memory/                              journal.md, lessons.json, ab_queue.json, monitor_report.md
+memory/                              journal.md, lessons.json, ab_queue.json, monitor_report.md, retention.json
 review/index.html                    run python scripts/review_server.py
 ```
 

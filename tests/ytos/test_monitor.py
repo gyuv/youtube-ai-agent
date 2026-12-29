@@ -7,6 +7,7 @@ import pytest
 import ab_swap
 import lessons_engine
 import monitor
+import retention_audit
 import script_gen
 from ytos import llm
 from ytos.core import YtosError, iso, now
@@ -19,7 +20,7 @@ class FakeYouTube:
         self.views, self.ctr, self.privacy, self.titles, self.published = views, ctr, privacy, [], iso(now() - dt.timedelta(days=6))
 
     def video(self, vid, days=40):
-        return {"id": vid, "snippet": {"publishedAt": self.published if vid == "mine0000000" else iso(now() - dt.timedelta(days=days))}, "status": {"privacyStatus": self.privacy},
+        return {"id": vid, "snippet": {"title": "A | B", "publishedAt": self.published if vid == "mine0000000" else iso(now() - dt.timedelta(days=days))}, "status": {"privacyStatus": self.privacy},
                 "contentDetails": {"duration": "PT30S"}, "statistics": {"viewCount": "5000", "commentCount": "3"}}
 
     def recent_uploads(self, limit):
@@ -165,3 +166,31 @@ def test_long_keyless_script_is_written_in_parts(repo, monkeypatch):
     text = script_gen.script_text(script_gen.long_by_parts(cfg, "Colors"), "Colors", cfg, 160)
     assert text.count("## S") == 18 and "narrator: one" in text
     assert len(prompts) == 6 and "nothing yet" in prompts[0] and "milo: one" in prompts[1]
+
+
+SRT = "1\n00:00:00,000 --> 00:00:04,000\nHello friends, welcome\n\n2\n00:00:04,000 --> 00:00:09,000\nbefore we start, a long story\n\n3\n00:00:20,000 --> 00:00:24,000\nthe end\n"
+
+
+def test_retention_of_older_uploads_reaches_the_next_script(repo, monkeypatch):
+    yt = FakeYouTube()
+    yt.transcript = lambda vid: SRT
+    monkeypatch.setattr(llm, "ask_json", lambda prompt, check: check({"reasons": {"1": "long_intro"}}))
+    cfg, done = monitor.channel("juu-muu"), {}
+    assert retention_audit.audit(yt, cfg, done, 1) == 1
+    drop = done["old0"]["drops"][0]
+    assert drop == {"at": drop["at"], "lost_pct": 50.0, "said": "Hello friends, welcome before we start, a long story", "reason": "long_intro"}
+    rule = retention_audit.REASONS["long_intro"]
+    assert "seen once" in script_gen.prompt_for(cfg, "t", "short") and not lessons_engine.active_rules("juu-muu")
+    assert retention_audit.audit(yt, cfg, done, 1) == 1 and set(done) == {"old0", "old1"}
+    assert lessons_engine.active_rules("juu-muu") == [rule] and not lessons_engine.hints("juu-muu")
+    assert "?t=9) | 0:09 | 50% |" in retention_audit.report({"juu-muu": done})
+
+
+def test_no_reason_is_invented(repo, monkeypatch):
+    yt, done = FakeYouTube(), {}
+    yt.transcript = lambda vid: ""
+    monkeypatch.setattr(llm, "ask_json", lambda *a: pytest.fail("nothing to ask about"))
+    retention_audit.audit(yt, monitor.channel("juu-muu"), done, 1)
+    assert "reason" not in done["old0"]["drops"][0]
+    assert "no transcript | unclear" in retention_audit.report({"juu-muu": done})
+    assert not lessons_engine.hints("juu-muu")
