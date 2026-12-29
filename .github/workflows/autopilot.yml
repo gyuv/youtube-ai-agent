@@ -54,6 +54,10 @@ jobs:
             steps=$((steps + 1))
             echo "[$action] $message"
 
+            if [[ "$code" == 402 ]] && grep -q DEPLOYMENT_DISABLED response.json; then
+              echo "::warning::Vercel has blocked the studio (402 DEPLOYMENT_DISABLED), so there is nothing to do. This starts working again by itself once the Vercel account is unblocked."
+              exit 0
+            fi
             if [[ "$code" != 200 ]]; then
               failures=$((failures + 1))
               echo "::warning::Autopilot step returned HTTP $code: $(head -c 300 response.json 2>/dev/null)"

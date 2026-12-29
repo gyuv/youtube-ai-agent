@@ -113,6 +113,21 @@ def github() -> None:
         say("OK" if core["remaining"] > 100 else "WARN", "GitHub API limit", f"{core['remaining']} of {core['limit']} left this hour")
 
 
+def studio() -> None:
+    """A blocked studio no longer fails its workflows, so say it here."""
+    if not env("APP_URL"):
+        return
+    try:
+        res = requests.get(env("APP_URL"), timeout=30)
+    except requests.RequestException as error:
+        say("WARN", "Vercel studio", f"unreachable ({type(error).__name__})")
+        return
+    if "DEPLOYMENT_DISABLED" in res.text[:2000]:
+        say("WARN", "Vercel studio", "blocked by Vercel, so autopilot.yml and pinterest-worker.yml do nothing. Only the Vercel account owner can clear it")
+    else:
+        say("OK" if res.status_code < 500 else "WARN", "Vercel studio", f"answers (HTTP {res.status_code})")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--offline", action="store_true")
@@ -123,6 +138,7 @@ def main() -> int:
         youtube_tokens()
         text_models()
         github()
+        studio()
         print("YouTube has no API for quota left; see console.cloud.google.com, APIs & Services, YouTube Data API v3, Quotas.")
     print(f"\n{results.count('OK')} ok, {results.count('WARN')} warnings, {results.count('FAIL')} failing")
     return 1 if "FAIL" in results else 0
