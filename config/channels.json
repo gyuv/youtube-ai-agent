@@ -27,6 +27,10 @@
       "niche": "2.5D animated early learning for toddlers and preschoolers (ages 2-5)",
       "tone": "Slow, warm, cheerful, interactive. Ask, pause, repeat. No scary, sad or unsafe content; no brands; no real people.",
       "hosts": "Milo, a fluffy white Persian cat with big round blue eyes and a small red bow tie; Coco, a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow",
+      "looks": {
+        "milo": "a fluffy white Persian cat with round blue eyes and a small red bow tie",
+        "coco": "a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow"
+      },
       "visual_style": "2.5D animated kids cartoon, ultra-cute, oversized expressive eyes, bright vibrant primary colors, soft studio lighting, clean background",
       "caption_color": "#FFD93D",
       "voices": {
@@ -50,8 +54,13 @@
       "ctr_threshold_pct": 4.0,
       "niche": "Cute, funny, relatable slice-of-life animated Shorts starring Juu (panda boyfriend) and Muu (rabbit girlfriend)",
       "tone": "Wholesome relationship comedy: one relatable moment, 4-6 punchy lines, a punchline at the end.",
-      "hosts": "Juu, a panda-headed human boy in black, white and dark grey clothes; Muu, a rabbit-headed human girl with long white ears in pastel pink, white and cream clothes",
-      "visual_style": "3D animated cute aesthetic, vibrant, cozy, cinematic soft lighting, highly expressive animal faces",
+      "auto_make": false,
+      "hosts": "Juu, a grown-up cartoon panda in a dark grey hoodie and long trousers; Muu, a grown-up cartoon white rabbit in a pastel pink sweater and long trousers",
+      "looks": {
+        "juu": "a grown-up cartoon panda bear with a furry panda face, wearing a dark grey hoodie and long trousers",
+        "muu": "a grown-up cartoon white rabbit with a furry rabbit face and long ears, wearing a pastel pink sweater and long trousers"
+      },
+      "visual_style": "3D animated movie still, talking animals only, no people, no human faces, vibrant, cozy, cinematic soft lighting, highly expressive animal faces",
       "caption_color": "#FF8FC7",
       "voices": {
         "juu": { "voice": "en-US-GuyNeural", "rate": "+4%", "pitch": "-2Hz" },

@@ -72,3 +72,10 @@ def test_chapters():
     shots = [{"section": s, "start": a, "end": a + 12} for s, a in (("Hook", 0), ("Red", 12), ("Red", 24), ("Blue", 36))]
     assert render.chapters(shots) == [{"start": 0, "title": "Hook"}, {"start": 12, "title": "Red"}, {"start": 36, "title": "Blue"}]
     assert render.chapters(shots[:2]) == []
+
+
+def test_images_describe_the_hosts_instead_of_naming_them(repo):
+    prompt = render.image_prompt("Juu and Muu share a sofa", channel("juu-muu"))
+    assert "Juu" not in prompt and "Muu" not in prompt
+    assert "panda bear" in prompt and "white rabbit" in prompt and "no people" in prompt
+    assert "Shih Tzu" in render.image_prompt("A red ball", channel("kidzulagum"))

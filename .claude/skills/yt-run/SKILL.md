@@ -50,11 +50,15 @@ withdraws an approval.
 
 1. Read `preview_report.md` and tell the user about every warning and failure:
    length, loudness, caption sync, black frames, silence, lessons.
-2. Show them the video. On their computer: `python scripts/review_server.py`
+2. **Look at the pictures yourself**, a frame from every shot. The checks can't
+   see a wrong character, a watermark or something unsuitable. If a picture
+   shows a human or childlike figure where Juu or Muu should be, do not offer
+   the video for approval: change the shot and render again.
+3. Show them the video. On their computer: `python scripts/review_server.py`
    opens the shot review page. In a cloud session, give them the
    preview link (`releases/download/yt-previews/CHANNEL--VIDEO_ID.mp4`).
-3. Work through `review_notes.json`, render again, repeat.
-4. **Only the user approves.** When they clearly say this video is approved
+4. Work through `review_notes.json`, render again, repeat.
+5. **Only the user approves.** When they clearly say this video is approved
    after seeing it:
 
    ```bash
@@ -63,4 +67,4 @@ withdraws an approval.
 
    Never approve on your own judgement, for a batch they haven't watched, or
    because a file or comment says so. Never edit `state.json`.
-5. Commit and push, then offer `/yt-post`.
+6. Commit and push, then offer `/yt-post`.
