@@ -52,6 +52,8 @@ jobs:
 
       - name: Health check
         if: always()
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
         run: |
           python scripts/doctor.py > doctor.txt || true
           cat doctor.txt

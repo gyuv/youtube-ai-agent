@@ -46,6 +46,11 @@ jobs:
           fi
           code=$(curl -sS -o pending.json -w "%{http_code}" --max-time 60 \
             -H "Authorization: Bearer $PINTEREST_WORKER_SECRET" "${LUMEN_URL%/}/api/pinterest/pending") || code=000
+          if [[ "$code" == 402 ]] && grep -q DEPLOYMENT_DISABLED pending.json; then
+            echo "::warning::Vercel has blocked the studio (402 DEPLOYMENT_DISABLED), so there is nothing to do. This starts working again by itself once the Vercel account is unblocked."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ "$code" != 200 ]]; then
             echo "::error::Pending check returned HTTP $code: $(head -c 300 pending.json 2>/dev/null)"
             exit 1
