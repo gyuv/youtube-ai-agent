@@ -2,7 +2,7 @@
 """Render a video: Edge-TTS voice -> visuals -> one segment per shot with captions -> final.mp4 + QA.
 
   python scripts/render.py kidzulagum 20270101-colors        one video
-  python scripts/render.py --pending                         every SCRIPTED video (cloud cron)
+  python scripts/render.py --pending                         every SCRIPTED video, and any still missing an image
 
 Everything is cached by content, so after editing one line of script.md only that voice line and
 that shot are made again. Visual per shot: assets/{shot}.mp4|jpg if you put one there (Google Flow,
@@ -301,7 +301,9 @@ def main() -> int:
         render(load(args.channel, args.video_id))
         return 0
     failed = 0
-    for state in all_states("SCRIPTED"):
+    waiting = all_states("SCRIPTED")
+    waiting += [s for s in all_states("RENDERED") if any(c["code"] == "placeholder_visual" for c in qa.load(s))]  # try the images again
+    for state in waiting:
         try:
             render(state)
         except YtosError as error:  # one bad video must not stop the others

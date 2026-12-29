@@ -140,8 +140,8 @@ def make_image(prompt: str, width: int, height: int, seed: int, path: Path) -> s
         makers = [("cloudflare", _cloudflare)] * bool(env("CLOUDFLARE_ACCOUNT_ID") and env("CLOUDFLARE_API_TOKEN"))
         makers += [("huggingface", _huggingface)] * bool(env("HF_TOKEN")) + [("pollinations", _pollinations)]
         for name, make in makers:
-            for attempt in range(3):
-                if _failures.get(name, 0) >= 6:  # an outage costs minutes, not hours
+            for attempt in range(4):
+                if _failures.get(name, 0) >= 8:  # an outage costs minutes, not hours
                     break
                 part = path.with_name(path.stem + ".part")
                 try:
@@ -156,7 +156,8 @@ def make_image(prompt: str, width: int, height: int, seed: int, path: Path) -> s
                     _failures[name] = _failures.get(name, 0) + 1
                     status = getattr(getattr(error, "response", None), "status_code", type(error).__name__)
                     print(f"  image from {name} failed ({status})")
-                    time.sleep(6 * (attempt + 1))
+                    if attempt < 3:  # keyless Pollinations answers 402 until about 45 seconds have passed
+                        time.sleep(45 if status in (402, 429) else 6 * (attempt + 1))
                 finally:
                     part.unlink(missing_ok=True)
     ffmpeg("-f", "lavfi", "-i", f"color=c=0x{seed % 0x808080 + 0x404040:06x}:s={width}x{height}", "-frames:v", "1", path)

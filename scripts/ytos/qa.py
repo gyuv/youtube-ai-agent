@@ -33,7 +33,7 @@ def run(state: dict, info: dict) -> list[dict]:
     data = probe(final)
     video = next(s for s in data["streams"] if s["codec_type"] == "video")
     seconds = float(data["format"]["duration"])
-    add((video["width"], video["height"]) == (fmt["width"], fmt["height"]), "size", f"{video['width']}x{video['height']} at {video['avg_frame_rate']} fps")
+    add((video["width"], video["height"]) == (fmt["width"], fmt["height"]), "size", f"{video['width']}x{video['height']} at {video['r_frame_rate'].removesuffix('/1')} fps")
     add(fmt["min_seconds"] <= seconds <= fmt["max_seconds"], "duration", f"duration {seconds:.1f}s (target {fmt['min_seconds']}-{fmt['max_seconds']}s)",
         "FAIL" if state["format"] == "short" and seconds > 180 else "WARN")
 

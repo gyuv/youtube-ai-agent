@@ -56,7 +56,7 @@ def one_line(value, limit: int = 400) -> str:
     return re.sub(r"\s+", " ", str(value or "")).replace("[", "(").replace("]", ")").replace("<", "").replace(">", "").strip()[:limit]
 
 
-def package(data: dict, topic: str, cfg: dict) -> dict[str, object]:
+def package(data: dict, topic: str, cfg: dict, least: int = 0) -> dict[str, object]:
     """Model JSON -> file contents. Raises ValueError with a reason the model can act on."""
     shots = data.get("shots")
     if not isinstance(shots, list) or not 4 <= len(shots) <= 40:
@@ -74,9 +74,11 @@ def package(data: dict, topic: str, cfg: dict) -> dict[str, object]:
         out.append("")
     text = "\n".join(out)
     try:
-        script.parse(text, cfg)
+        spoken = sum(script.words(l["text"]) for s in script.parse(text, cfg) for l in s["lines"])
     except YtosError as error:
         raise ValueError(str(error)) from error
+    if spoken < least:
+        raise ValueError(f"only {spoken} spoken words in all; write at least {least}, with longer lines and more shots")
     meta = {
         "title_variants": [one_line(t, 100) for t in data.get("title_variants") or []][:3], "selected_title": 0,
         "description": str(data.get("description") or "").replace("<", "").replace(">", "").strip(),
@@ -122,7 +124,7 @@ def generate(channel_name: str, topic: str | None = None, fmt: str | None = None
     fmt = fmt or cfg["default_format"]
     if fmt not in cfg["formats"]:
         raise YtosError(f"Unknown format {fmt!r}")
-    files = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: package(data, topic, cfg))
+    files = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: package(data, topic, cfg, 45 if fmt == "short" else 160), attempts=3)
     state = pipeline.new(channel_name, topic, fmt)
     for name, content in files.items():
         (write_text if isinstance(content, str) else write_json)(folder_of(state) / name, content)

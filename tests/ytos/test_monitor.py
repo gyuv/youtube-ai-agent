@@ -138,12 +138,14 @@ def test_reach_rates_as_fraction_or_percent():
 def test_cloud_script_package(repo, monkeypatch):
     reply = {"title_variants": ["A", "B", "C"], "description": "Blankets.", "tags": ["x"], "hashtags": ["#couple"], "pinned_comment": "?",
              "thumbnail": {"A": "a", "A_text": "MINE", "B": "b", "B_text": "NO", "palette": ["#FFFFFF", "#000000", "#FF0000"]},
-             "shots": [{"section": "Hook", "visual": "Juu [sleeps]", "on_screen_text": "", "lines": [{"speaker": "Juu", "text": "Mine\nnow."}]}] * 4}
-    monkeypatch.setattr(llm, "ask_json", lambda prompt, check: check(json.loads(json.dumps(reply))))
+             "shots": [{"section": "Hook", "visual": "Juu [sleeps]", "on_screen_text": "", "lines": [{"speaker": "Juu", "text": "Mine\nnow." + " no" * 12}]}] * 4}
+    monkeypatch.setattr(llm, "ask_json", lambda prompt, check, attempts: check(json.loads(json.dumps(reply))))
     state = script_gen.generate("juu-muu")
     assert state["status"] == "SCRIPTED" and state["topic"].startswith("Juu and Muu fight")
     assert "## S04 | Hook" in (folder_of(state) / "script.md").read_text()
     assert script_gen.next_topic(monitor.channel("juu-muu")) != state["topic"]
+    with pytest.raises(ValueError, match="only 56 spoken words"):
+        script_gen.package(reply, "t", monitor.channel("juu-muu"), 60)
     with pytest.raises(ValueError, match="Speakers here"):
         bad = json.loads(json.dumps(reply))
         bad["shots"][0]["lines"][0]["speaker"] = "bob"
