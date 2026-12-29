@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot review</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#1d1c1a;--dim:#6b675f;--line:#dedad2;--accent:#b4430f;--ok:#1d7a45;--warn:#946200;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--ink:#efece6;--dim:#a39e94;--line:#393630;--accent:#ff9a62;--ok:#6fcf97;--warn:#e8b64c;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 auto 0 0}h2{font-size:14px;margin:0 0 8px}
+select,button,input[type=text]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--ok);border-color:var(--ok);color:var(--bg);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:20px;max-width:1400px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:14px}}
+video{width:100%;max-height:66vh;background:#000;border-radius:8px;display:block}
+#strip{display:flex;gap:2px;margin:10px 0;height:30px}
+#strip button{min-width:3px;flex-basis:0;padding:0;border-radius:3px;font-size:11px;overflow:hidden;color:var(--dim)}
+#strip .on{background:var(--accent);color:var(--bg)}
+section{margin-bottom:22px}.row{display:flex;gap:8px;align-items:center}.row input{flex:1;min-width:0}
+ol,ul{list-style:none;margin:0;padding:0}
+.shot{border:1px solid var(--line);border-left:4px solid var(--line);background:var(--card);border-radius:7px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.shot.on{border-left-color:var(--accent)}.shot p{margin:4px 0 0}
+.dim{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.PASS{color:var(--ok)}.WARN{color:var(--warn)}.FAIL{color:var(--bad)}
+#notes li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}#notes span{flex:1;overflow-wrap:anywhere}
+#message{padding:10px 20px;border-bottom:1px solid var(--line)}[hidden]{display:none!important}
+code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shot review</h1>
+  <select id="pick" aria-label="Video"></select>
+  <label id="folder" hidden><span class="dim">Open a video folder</span> <input type="file" id="dir" webkitdirectory></label>
+  <span id="status" class="dim"></span>
+  <button id="approve" class="primary" disabled>Approve</button>
+</header>
+<div id="message" role="status" hidden></div>
+<main id="main" hidden>
+  <div>
+    <section><video id="video" controls playsinline preload="metadata"></video>
+      <div id="strip" aria-label="Shots"></div></section>
+    <section><h2>Notes</h2>
+      <form class="row" id="add"><input type="text" id="text" aria-label="Note" placeholder="What should change here?" maxlength="1000"><button>Add at <span id="now">0:00</span></button></form>
+      <ul id="notes"></ul></section>
+    <section><h2>Checks</h2><ul id="checks"></ul></section>
+  </div>
+  <div>
+    <section><h2 id="title"></h2><p class="dim" id="desc"></p></section>
+    <ol id="shots"></ol>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const served = location.protocol.startsWith("http");
+let data = null, local = {}, urls = [];
+
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const say = text => { $("message").textContent = text || ""; $("message").hidden = !text; };
+const name = () => data.state.channel + "/" + data.state.video_id;
+const shotAt = t => data.timeline.find(s => t >= s.start && t < s.end);
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "X-YTOS": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error);
+  return json;
+}
+
+function draw(next, reload) {
+  data = next;
+  const s = data.state, meta = data.metadata;
+  $("main").hidden = false;
+  $("status").textContent = s.status + (s.approved ? ", approved" : "");
+  $("title").textContent = (meta.title_variants || [s.topic])[meta.selected_title || 0];
+  $("desc").textContent = "Other titles: " + (meta.title_variants || []).filter((_, i) => i !== (meta.selected_title || 0)).join(" · ");
+  if (reload) {
+    const src = served ? `/media/${name()}/final.mp4` : local["final.mp4"] && URL.createObjectURL(local["final.mp4"]);
+    urls.forEach(URL.revokeObjectURL); urls = served || !src ? [] : [src];
+    if (src && (!served || data.files.includes("final.mp4"))) $("video").src = src;
+    else { $("video").removeAttribute("src"); say(`The video file is not on this computer. Get it with: python scripts/pipeline.py fetch ${s.channel} ${s.video_id}`); }
+  }
+  $("strip").replaceChildren(...data.timeline.map(t => {
+    const b = el("button", t.id.slice(1)); b.dataset.id = t.id; b.style.flexGrow = t.end - t.start;
+    b.title = `${t.id} ${t.section}, ${clock(t.start)}`; b.onclick = () => seek(t.start); return b;
+  }));
+  $("shots").replaceChildren(...data.shots.map(shot => {
+    const t = data.timeline.find(x => x.id === shot.id), li = el("li", null, "shot"); li.dataset.id = shot.id;
+    li.append(el("strong", `${shot.id} ${shot.section}`), el("span", t ? `  ${clock(t.start)}, ${(t.end - t.start).toFixed(1)}s` : "", "dim"));
+    shot.lines.forEach(l => li.append(el("p", `${l.speaker}: ${l.text}`)));
+    li.append(el("p", shot.visual + (shot.on_screen_text ? ` · on screen: ${shot.on_screen_text}` : ""), "dim"));
+    if (t) li.onclick = () => seek(t.start);
+    return li;
+  }));
+  $("checks").replaceChildren(...data.checks.map(c => { const li = el("li"); li.append(el("strong", c.level, c.level), " " + c.message); return li; }));
+  drawNotes();
+  const approved = s.status === "APPROVED";
+  $("approve").textContent = approved ? "Withdraw approval" : "Approve";
+  $("approve").disabled = !(approved || s.status === "RENDERED") || (!approved && data.checks.some(c => c.level === "FAIL"));
+  mark();
+}
+
+function drawNotes() {
+  $("notes").replaceChildren(...data.notes.map((n, i) => {
+    const li = el("li"), go = el("button", clock(n.at)), del = el("button", "Remove");
+    go.onclick = () => seek(n.at); del.onclick = () => saveNotes(data.notes.filter((_, j) => j !== i));
+    li.append(go, el("span", (n.shot ? n.shot + ": " : "") + n.text), del); return li;
+  }));
+}
+
+const seek = t => { $("video").currentTime = t + 0.01; mark(); };
+function mark() {
+  const t = $("video").currentTime || 0, shot = data && shotAt(t);
+  $("now").textContent = clock(t);
+  document.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("on", !!shot && e.dataset.id === shot.id));
+}
+
+async function saveNotes(notes) {
+  try {
+    if (served) data.notes = (await api(`/api/notes/${name()}`, { notes })).notes;
+    else {
+      data.notes = notes;
+      const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ notes }, null, 2)], { type: "application/json" }));
+      a.download = "review_notes.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      say(`Move the downloaded review_notes.json into pipeline/${name()}/`);
+    }
+    drawNotes(); return true;
+  } catch (e) { say(e.message); return false; }
+}
+
+$("video").ontimeupdate = mark;
+$("add").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("text").value.trim(); if (!text) return;
+  const at = $("video").currentTime || 0, shot = shotAt(at);
+  if (await saveNotes([...data.notes, { at, shot: shot ? shot.id : "", text }].sort((a, b) => a.at - b.at))) $("text").value = "";
+};
+$("approve").onclick = async () => {
+  const s = data.state, undo = s.status === "APPROVED";
+  if (!served) return say(`To ${undo ? "withdraw" : "approve"}, run: python scripts/pipeline.py ${undo ? "unapprove" : "approve"} ${s.channel} ${s.video_id}${undo ? "" : " --by you"}`);
+  try {
+    draw(await api(`/api/${undo ? "unapprove" : "approve"}/${name()}`, { final_sha256: s.render && s.render.final_sha256 }));
+    say(undo ? "Approval withdrawn." : "Approved. Commit and push state.json, then run /yt-post.");
+  } catch (e) { say(e.message); }
+};
+$("pick").onchange = () => open($("pick").value);
+$("dir").onchange = async e => {
+  local = {}; for (const f of e.target.files) if (f.webkitRelativePath.split("/").length === 2) local[f.name] = f;
+  const read = async (n, d) => local[n] ? JSON.parse(await local[n].text()) : d;
+  if (!local["state.json"]) return say("Pick one video's folder, pipeline/CHANNEL/VIDEO_ID, the one with state.json in it.");
+  try {
+    say("");
+    draw({ state: await read("state.json"), shots: (await read("shots.json", { shots: [] })).shots, timeline: (await read("timeline.json", { shots: [] })).shots,
+      metadata: await read("metadata.json", {}), checks: (await read("qa.json", { checks: [] })).checks, notes: (await read("review_notes.json", { notes: [] })).notes }, true);
+  } catch (err) { say("Could not read that folder: " + err.message); }
+};
+
+async function open(id) {
+  if (!id) return;
+  try { say(""); draw(await api("/api/video/" + id), true); } catch (e) { say(e.message); }
+}
+(async () => {
+  if (!served) {
+    $("pick").hidden = true; $("folder").hidden = false;
+    return say("Opened as a file: you can watch and take notes. To approve with one click, run python scripts/review_server.py");
+  }
+  try {
+    const list = await api("/api/videos"), order = s => (s.status === "RENDERED" ? 0 : 1);
+    list.sort((a, b) => order(a) - order(b));
+    $("pick").replaceChildren(...list.map(v => { const o = el("option", `${v.status}  ${v.channel}: ${v.topic}`); o.value = `${v.channel}/${v.video_id}`; return o; }));
+    list.length ? open($("pick").value) : say("No videos yet. Start one with /yt-script.");
+  } catch (e) { say(e.message); }
+})();
+</script>
+</body>
+</html>

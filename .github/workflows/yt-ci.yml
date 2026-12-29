@@ -1,0 +1,58 @@
+name: YT pipeline tests
+
+on:
+  pull_request:
+    paths: ["scripts/**", "tests/ytos/**", "config/channels.json", "memory/lessons.json", ".github/workflows/yt-*.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements-ytos.txt
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q -r scripts/requirements-ytos.txt pytest
+      - run: python -m pytest -q tests/ytos
+      # The real free voice service, which the tests replace with tones.
+      - name: Edge-TTS works from GitHub
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from ytos import media
+          from ytos.core import channels
+          for name, cfg in channels().items():
+              for who, voice in cfg["voices"].items():
+                  out = Path(f"/tmp/{name}-{who}.mp3")
+                  media.speak({"id": who, "text": "Hello friends, can you say red?"}, voice, out)
+                  words = json.loads(out.with_suffix(".json").read_text())["words"]
+                  assert len(words) >= 6, (name, who, words)
+                  print(name, who, "ok", words[-1])
+          PY
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q -r scripts/requirements-ytos.txt
+      - run: python scripts/script_gen.py juu-muu
+      - run: python scripts/render.py --pending
+      - if: always()
+        run: cat pipeline/*/*/{script.md,preview_report.md}
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: smoke, path: pipeline }

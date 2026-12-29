@@ -27,6 +27,11 @@ installed locally.
 - **Runs on autopilot** on your posting schedule, with an optional review step before anything
   renders, retry limits, and an activity log.
 
+## YouTube Automation OS
+
+Script, render, review, post, monitor and learn from the repository itself, with Claude Code skills and free
+GitHub Actions, no server needed: [docs/youtube-os.md](docs/youtube-os.md).
+
 ## How it's built
 
 | Part | Free service |

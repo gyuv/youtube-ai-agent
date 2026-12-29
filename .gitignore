@@ -93,3 +93,9 @@ data/thumbnails/
 data/openshorts/
 __pycache__/
 *.pyc
+
+# YouTube Automation OS: rebuildable renders stay out of git, chosen source assets stay in
+pipeline/*/*/work/
+!pipeline/*/*/thumbnail_*.jpg
+!pipeline/*/*/thumbnail_*.png
+!pipeline/*/*/assets/*

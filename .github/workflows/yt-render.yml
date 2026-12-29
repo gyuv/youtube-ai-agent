@@ -1,0 +1,116 @@
+name: YT render
+
+# Daily: writes one new script per channel (unless 2 videos already wait for review), then renders
+# every SCRIPTED video. By hand: render one video, or give a channel and topic to make a new one.
+# Nothing here uploads to YouTube. The videos wait for review as the run's artifact (30 days).
+#
+# Every secret is optional: with none, keyless Pollinations writes scripts and makes images.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Channel (all = everything pending)
+        type: choice
+        options: [all, kidzulagum, juu-muu]
+      video_id:
+        description: Render this video again (blank = write a new one for the channel)
+        type: string
+      topic:
+        description: Topic for a new video (blank = next unused topic)
+        type: string
+      format:
+        description: Format for a new video
+        type: choice
+        options: [default, short, long]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yt-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      # Untrusted text: only ever read through the environment, never interpolated into scripts.
+      CHANNEL: ${{ inputs.channel != 'all' && inputs.channel || '' }}
+      VIDEO_ID: ${{ inputs.video_id }}
+      TOPIC: ${{ inputs.topic }}
+      FORMAT: ${{ inputs.format != 'default' && inputs.format || '' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements-ytos.txt
+
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-core
+          pip install -q -r scripts/requirements-ytos.txt
+
+      # Voice lines, images and shots from earlier runs, so only what changed is made again.
+      - uses: actions/cache@v5
+        with:
+          path: pipeline/*/*/work
+          key: yt-work-${{ github.run_id }}
+          restore-keys: yt-work-
+
+      - name: Write scripts
+        id: write
+        continue-on-error: true # still render what is already waiting
+        run: |
+          if [[ -z "$CHANNEL" ]]; then python scripts/script_gen.py --fill
+          elif [[ -z "$VIDEO_ID" ]]; then python scripts/script_gen.py "$CHANNEL" --topic "$TOPIC" --format "$FORMAT"
+          fi
+
+      - name: Render
+        run: |
+          if [[ -n "$CHANNEL" && -n "$VIDEO_ID" ]]; then python scripts/render.py "$CHANNEL" "$VIDEO_ID"
+          else python scripts/render.py --pending
+          fi
+
+      - name: Collect this run's videos
+        if: always()
+        run: |
+          mkdir -p out
+          cd pipeline
+          for file in */*/final.mp4; do
+            [[ -f "$file" ]] || continue
+            dir=$(dirname "$file")
+            mkdir -p "../out/$dir"
+            cp "$file" "$dir/preview_report.md" "$dir/captions.srt" "../out/$dir/"
+            cat "$dir/preview_report.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: yt-render-${{ github.run_id }}
+          path: out
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Save pipeline state
+        if: always()
+        run: scripts/ci_commit.sh "Render videos (run $GITHUB_RUN_ID)"
+
+      - name: Report a failed script step
+        if: steps.write.outcome == 'failure'
+        run: echo "::error::A script could not be written; see the Write scripts step" && exit 1

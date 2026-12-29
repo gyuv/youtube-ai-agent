@@ -1,0 +1,68 @@
+# YouTube Automation OS
+
+Script, render, review, post, monitor, learn. It runs on GitHub Actions and free services, and does not
+need the Vercel studio.
+
+```
+/yt-script ──▶ /yt-run ──▶ you approve ──▶ /yt-post ──▶ /yt-monitor ──▶ memory/lessons.json ──▶ /yt-script
+ SCRIPTED      RENDERED      APPROVED      SCHEDULED     PUBLISHED, MONITORED
+```
+
+| Workflow | When | Does |
+| --- | --- | --- |
+| `yt-render.yml` | daily, by hand | Writes one script a day per channel until 2 videos wait for you, renders them, keeps the videos 30 days |
+| `yt-post.yml` | by hand only | Uploads one approved video, or applies title swaps |
+| `yt-monitor.yml` | daily, by hand | Stats, lessons, swap queue, reply drafts, weekly issue, health check |
+
+## Setup
+
+Rendering needs nothing. For posting and stats, add these repository secrets:
+
+| Secret | |
+| --- | --- |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | An OAuth client of type Desktop app. Enable the YouTube Data, YouTube Analytics and YouTube Reporting APIs |
+| `YT_REFRESH_TOKEN_KIDZULAGUM`, `YT_REFRESH_TOKEN_JUU_MUU` | From `python scripts/yt_auth.py CHANNEL` on your computer, signed in as that channel |
+| `GEMINI_API_KEY`, `GROQ_API_KEY` | Optional, better cloud scripts |
+| `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`, `HF_TOKEN` | Optional, steadier images |
+
+Then put each channel's id in `config/channels.json` as `youtube_channel_id` (`scripts/doctor.py` prints it).
+Uploads are refused until the token and the id match, so a video can't land on the wrong channel.
+
+**`YOUTUBE_REFRESH_TOKEN` is a different secret.** It belongs to `generate.yml`, which publishes an episode
+publicly every day with no approval. Adding it switches that on.
+
+New Google Cloud projects have their uploads locked private until YouTube audits them:
+[youtube-api-audit.md](../cloud/docs/youtube-api-audit.md).
+
+## Files
+
+```
+config/channels.json                 channels, voices, thresholds, publish times
+pipeline/{channel}/{video_id}/
+  state.json                         the only record of status; never edit it by hand
+  script.md                          what is said and shown (format: scripts/ytos/script.py)
+  shots.json                         made from script.md; you may set a shot's "source"
+  metadata.json, thumbnail_brief.md, thumbnail_A.jpg, thumbnail_B.jpg, assets/
+  preview_report.md, qa.json, timeline.json, chapters.json, captions.srt
+  review_notes.json, repurpose.md, draft_replies.md
+  final.mp4, work/                   not in git
+memory/                              journal.md, lessons.json, ab_queue.json, monitor_report.md
+review/index.html                    run python scripts/review_server.py
+```
+
+## The approval rule
+
+Approving records a SHA-256 of the video, script, shots, metadata, captions, chapters and thumbnails.
+`upload.py` checks all of them again and refuses if one changed, vanished or was added, if the approval record
+is missing, or if an earlier upload never reported back. It is a guard against accidents, not against someone
+with write access to the repository.
+
+## Limits worth knowing
+
+- Click rate is not in YouTube's Analytics API. It comes from the Reporting API's daily reach file, which starts
+  when the monitor first runs and lags a day or two, so a "24-hour" swap is queued around day 3. You can type the
+  number in from Studio sooner.
+- The API can't pin comments, write Community posts or run Test & compare.
+- Made-for-kids videos have no comments, so no pinned comment or reply drafts.
+- Everything in `pipeline/` and `memory/`, stats included, is as public as the repository.
+- GitHub pauses scheduled workflows after 60 days without repository activity.
