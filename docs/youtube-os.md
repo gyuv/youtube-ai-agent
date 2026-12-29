@@ -10,7 +10,7 @@ need the Vercel studio.
 
 | Workflow | When | Does |
 | --- | --- | --- |
-| `yt-render.yml` | daily, by hand | Writes one script a day per channel until 2 videos wait for you, renders them, keeps the videos 30 days |
+| `yt-render.yml` | daily, by hand | Writes one script a day per channel until 2 videos wait for you, renders them, and puts them on the `yt-previews` release to watch |
 | `yt-post.yml` | by hand only | Uploads one approved video, or applies title swaps |
 | `yt-monitor.yml` | daily, by hand | Stats, lessons, swap queue, reply drafts, weekly issue, health check |
 

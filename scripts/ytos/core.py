@@ -116,6 +116,17 @@ def video_dir(channel_name: str, video_id: str) -> Path:
     return root() / "pipeline" / channel_name / video_id
 
 
+def preview_url(state: dict) -> str:
+    """Where yt-render puts a finished video (scripts/publish_previews.sh)."""
+    repo = env("GITHUB_REPOSITORY")
+    if not repo:
+        import subprocess
+
+        remote = subprocess.run(["git", "-C", str(root()), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        repo = "/".join(re.sub(r"\.git$", "", remote).replace(":", "/").split("/")[-2:])
+    return f"https://github.com/{repo}/releases/download/yt-previews/{state['channel']}--{state['video_id']}.mp4"
+
+
 def topics(cfg: dict) -> list[str]:
     found = list(cfg.get("topics") or [])
     if cfg.get("topics_file"):

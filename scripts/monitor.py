@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 import ab_swap
 import lessons_engine
 from ytos import llm, script
-from ytos.core import YtosError, channel, channels, cli, iso, now, parse_iso, read_json, root, topics, write_text
+from ytos.core import YtosError, channel, channels, cli, iso, now, parse_iso, preview_url, read_json, root, topics, write_text
 from ytos.state import all_states, folder_of, load, save, transition
 from ytos.youtube import YouTube
 
@@ -251,7 +251,7 @@ def write_report(news: dict[str, list[str]], problems: list[str]) -> str:
         out += ["## Needs fixing", "", *[f"- {p}" for p in problems], ""]
     waiting = [s for s in states if s["status"] == "RENDERED"]
     if waiting:
-        out += ["## Waiting for your review", "", *[f"- `{s['channel']}/{s['video_id']}`: {s['topic']}" for s in waiting], ""]
+        out += ["## Waiting for your review", "", *[f"- [{s['topic']}]({preview_url(s)}) `{s['channel']}/{s['video_id']}`" for s in waiting], ""]
     if any(news.values()):
         out += ["## What changed", "", *[f"- `{name}` {line}" for name, lines in news.items() for line in lines], ""]
     rows = []

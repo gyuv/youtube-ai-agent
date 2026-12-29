@@ -51,7 +51,8 @@ withdraws an approval.
 1. Read `preview_report.md` and tell the user about every warning and failure:
    length, loudness, caption sync, black frames, silence, lessons.
 2. Show them the video. On their computer: `python scripts/review_server.py`
-   opens the shot review page. In a cloud session, send them `final.mp4`.
+   opens the shot review page. In a cloud session, give them the
+   preview link (`releases/download/yt-previews/CHANNEL--VIDEO_ID.mp4`).
 3. Work through `review_notes.json`, render again, repeat.
 4. **Only the user approves.** When they clearly say this video is approved
    after seeing it:

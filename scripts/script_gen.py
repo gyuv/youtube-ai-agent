@@ -54,6 +54,33 @@ The shape, with two shots of a different story:
 ]}}"""
 
 
+PARTS = ["the hook: a surprising moment about the topic, straight in, no greeting", "the first thing to learn or the first try", "the second thing, building on the first",
+         "a game or challenge with the viewer: ask, pause, answer", "everything together, faster and happier", "the payoff, then one short ask and goodbye"]
+
+
+def long_by_parts(cfg: dict, topic: str) -> dict:
+    """Keyless models stop after about 50 words, so ask for a long video one part at a time."""
+    shots: list[dict] = []
+    for number, goal in enumerate(PARTS, 1):
+        said = " / ".join(line for s in shots for line in s["say"])[-900:] or "nothing yet"
+        prompt = prompt_for(cfg, topic, "long") + f"""
+
+Write only part {number} of {len(PARTS)} now: {goal}.
+Exactly 3 shots, all with the same "section" name (2 to 4 words). Each shot's "say" has 2 lines of 6 to 12 words.
+Already said, don't repeat it: {said}"""
+
+        def check(data: dict) -> list[dict]:
+            part = [s for s in data.get("shots") or [] if isinstance(s, dict)][:4]
+            for s in part:
+                s["say"] = [str(x) for x in (s.get("say") if isinstance(s.get("say"), list) else [s.get("say")]) if x]
+                s["section"] = part[0].get("section")
+            script_text({"shots": part}, topic, cfg, 25, fewest=2)
+            return part
+
+        shots += llm.ask_json(prompt, check, attempts=5)
+    return {"shots": shots}
+
+
 def extras_prompt(cfg: dict, topic: str, script_text: str) -> str:
     return f"""Channel "{cfg['name']}": {cfg['niche']}. A video about "{topic}" has this script:
 
@@ -71,11 +98,11 @@ def one_line(value, limit: int = 400) -> str:
     return re.sub(r"\s+", " ", str(value or "")).replace("[", "(").replace("]", ")").replace("<", "").replace(">", "").strip()[:limit]
 
 
-def script_text(data: dict, topic: str, cfg: dict, least: int = 0) -> str:
+def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int = 4) -> str:
     """Model JSON -> script.md. Raises ValueError with a reason the model can act on."""
     shots = data.get("shots")
-    if not isinstance(shots, list) or not 4 <= len(shots) <= 40 or not all(isinstance(s, dict) for s in shots):
-        raise ValueError("shots must be a list of 4 to 40 objects")
+    if not isinstance(shots, list) or not fewest <= len(shots) <= 40 or not all(isinstance(s, dict) for s in shots):
+        raise ValueError(f"shots must be a list of {fewest} to 40 objects")
     out = [f"# {one_line(topic)}", ""]
     for i, shot in enumerate(shots, 1):
         out.append(f"## S{i:02d} | {one_line(shot.get('section'), 60).replace('|', '/') or 'Scene'}")
@@ -87,7 +114,7 @@ def script_text(data: dict, topic: str, cfg: dict, least: int = 0) -> str:
             who, _, words = one_line(line).partition(":")
             if words.strip():
                 who = who.strip().lower()
-                out.append(f"{'narrator' if who.startswith('narrat') else who}: {words.strip()}")
+                out.append(f"{'narrator' if who.startswith('narrat') or who in ('both', 'all', 'together') else who}: {words.strip()}")
         out.append("")
     text = "\n".join(out)
     try:
@@ -145,7 +172,10 @@ def generate(channel_name: str, topic: str | None = None, fmt: str | None = None
     fmt = fmt or cfg["default_format"]
     if fmt not in cfg["formats"]:
         raise YtosError(f"Unknown format {fmt!r}")
-    text = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: script_text(data, topic, cfg, 45 if fmt == "short" else 160), attempts=4)
+    if fmt == "long" and llm.keyless():
+        text = script_text(long_by_parts(cfg, topic), topic, cfg)
+    else:
+        text = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: script_text(data, topic, cfg, 45 if fmt == "short" else 160), attempts=4)
     files = {"script.md": text, **llm.ask_json(extras_prompt(cfg, topic, text), lambda data: extras(data, topic), attempts=4)}
     state = pipeline.new(channel_name, topic, fmt)
     for name, content in files.items():

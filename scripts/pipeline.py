@@ -11,14 +11,11 @@
 from __future__ import annotations
 
 import argparse
-import shutil
-import subprocess
-import tempfile
-from pathlib import Path
+import requests
 
 import preflight_check
 from ytos import script
-from ytos.core import YtosError, channel, channels, cli, now, sha256, slug
+from ytos.core import YtosError, channel, channels, cli, now, preview_url, sha256, slug
 from ytos.state import all_states, approval_problems, approve, create, folder_of, invalidate, load, transition
 
 NEXT = {
@@ -56,16 +53,20 @@ def fetch(state: dict) -> None:
         return
     if not render.get("run_id"):
         raise YtosError("This video was not rendered in GitHub Actions. Run scripts/render.py")
-    if not shutil.which("gh"):
-        raise YtosError("The GitHub CLI (gh) is needed to download the render")
-    with tempfile.TemporaryDirectory() as tmp:
-        done = subprocess.run(["gh", "run", "download", render["run_id"], "--name", f"yt-render-{render['run_id']}", "--dir", tmp], capture_output=True, text=True)
-        if done.returncode:
-            raise YtosError(f"Download failed (renders are kept 30 days; render again if it expired): {done.stderr.strip()[:300]}")
-        found = Path(tmp) / state["channel"] / state["video_id"] / "final.mp4"
-        if not found.is_file() or sha256(found) != render["final_sha256"]:
-            raise YtosError("The downloaded file is not the render recorded in state.json")
-        shutil.copyfile(found, final)
+    part = final.with_name("final.part.mp4")
+    try:
+        with requests.get(preview_url(state), stream=True, timeout=120) as res:
+            res.raise_for_status()
+            with part.open("wb") as fh:
+                for block in res.iter_content(1 << 20):
+                    fh.write(block)
+        if sha256(part) != render["final_sha256"]:
+            raise YtosError("The downloaded file is not the render recorded in state.json. Pull the latest state, or render again.")
+        part.replace(final)
+    except requests.RequestException as error:
+        raise YtosError(f"Download failed ({error}). Private repository? Run: gh release download yt-previews") from error
+    finally:
+        part.unlink(missing_ok=True)
     print(f"Downloaded {final}")
 
 

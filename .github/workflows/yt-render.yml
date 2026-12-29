@@ -2,7 +2,7 @@ name: YT render
 
 # Daily: writes one new script per channel (unless 2 videos already wait for review), then renders
 # every SCRIPTED video. By hand: render one video, or give a channel and topic to make a new one.
-# Nothing here uploads to YouTube. The videos wait for review as the run's artifact (30 days).
+# Nothing here uploads to YouTube. The videos wait for review on the yt-previews release.
 #
 # Every secret is optional: with none, keyless Pollinations writes scripts and makes images
 # (about one image every 45 seconds).
@@ -87,26 +87,11 @@ jobs:
           else python scripts/render.py --pending
           fi
 
-      - name: Collect this run's videos
+      - name: Publish previews
         if: always()
-        run: |
-          mkdir -p out
-          cd pipeline
-          for file in */*/final.mp4; do
-            [[ -f "$file" ]] || continue
-            dir=$(dirname "$file")
-            mkdir -p "../out/$dir"
-            cp "$file" "$dir/preview_report.md" "$dir/captions.srt" "../out/$dir/"
-            cat "$dir/preview_report.md" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: yt-render-${{ github.run_id }}
-          path: out
-          retention-days: 30
-          if-no-files-found: ignore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish_previews.sh
 
       - name: Save pipeline state
         if: always()

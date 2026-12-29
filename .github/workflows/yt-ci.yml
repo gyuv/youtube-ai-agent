@@ -41,7 +41,9 @@ jobs:
 
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -49,10 +51,11 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install -q -r scripts/requirements-ytos.txt
-      - run: for i in 1 2 3; do for c in kidzulagum juu-muu; do python scripts/script_gen.py $c || echo "MISSED $c"; done; done; rm -r $(ls -d pipeline/kidzulagum/* | tail -n +2) $(ls -d pipeline/juu-muu/* | tail -n +2)
+      - run: python scripts/script_gen.py kidzulagum
       - run: python scripts/render.py --pending
+      - run: scripts/publish_previews.sh
+      - run: |
+          rm pipeline/*/*/final.mp4; id=$(ls pipeline/kidzulagum); python scripts/pipeline.py fetch kidzulagum "$id"
+          python scripts/pipeline.py approve kidzulagum "$id" --by smoke-test && python scripts/upload.py kidzulagum "$id" --dry-run
       - if: always()
-        run: cat pipeline/*/*/{script.md,preview_report.md}
-      - if: always()
-        uses: actions/upload-artifact@v5
-        with: { name: smoke, path: pipeline }
+        run: cat pipeline/*/*/script.md

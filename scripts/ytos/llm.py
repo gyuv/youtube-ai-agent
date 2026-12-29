@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 import time
 
 import requests
@@ -24,10 +25,10 @@ def _gemini(prompt: str) -> str:
     raise RuntimeError(last)
 
 
-def _chat(url: str, model: str, prompt: str, token: str) -> str:
+def _chat(url: str, model: str, prompt: str, token: str, **extra) -> str:
     res = requests.post(
         url, headers={"Authorization": f"Bearer {token}"} if token else {},
-        json={"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}},
+        json={"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}, **extra},
         timeout=180,
     )
     res.raise_for_status()
@@ -39,7 +40,12 @@ def _groq(prompt: str) -> str:
 
 
 def _pollinations(prompt: str) -> str:
-    return _chat("https://text.pollinations.ai/openai", env("POLLINATIONS_TEXT_MODEL") or "openai", prompt, env("POLLINATIONS_TOKEN"))
+    return _chat("https://text.pollinations.ai/openai", env("POLLINATIONS_TEXT_MODEL") or "openai", prompt, env("POLLINATIONS_TOKEN"),
+                 seed=random.randrange(10**6))  # without a seed it repeats its last answer
+
+
+def keyless() -> bool:
+    return not (env("GEMINI_API_KEY") or env("GROQ_API_KEY"))
 
 
 def ask_json(prompt: str, check=lambda data: data, attempts: int = 2):

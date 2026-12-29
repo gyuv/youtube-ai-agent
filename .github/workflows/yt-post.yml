@@ -26,7 +26,6 @@ on:
 
 permissions:
   contents: write
-  actions: read
 
 concurrency:
   group: yt-post
@@ -73,6 +72,11 @@ jobs:
       - name: Upload
         if: inputs.action == 'upload'
         run: python scripts/upload.py "$CHANNEL" "$VIDEO_ID"
+
+      - name: Remove the preview
+        if: inputs.action == 'upload'
+        continue-on-error: true
+        run: gh release delete-asset yt-previews "$CHANNEL--$VIDEO_ID.mp4" --yes
 
       - name: Apply queued swaps
         if: inputs.action == 'apply-swaps'

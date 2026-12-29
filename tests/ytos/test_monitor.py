@@ -150,3 +150,18 @@ def test_cloud_script(repo, monkeypatch):
         script_gen.script_text(shots, "t", cfg, 70)
     with pytest.raises(ValueError, match="Speakers here"):
         script_gen.script_text({"shots": [{"visual": "x", "say": "bob: hi"}] * 4}, "t", cfg)
+
+
+def test_long_keyless_script_is_written_in_parts(repo, monkeypatch):
+    shot = {"section": "Colors", "visual": "Milo waves", "text": "", "say": ["milo: one two three four five six seven", "both: one two three four five six seven"]}
+    prompts = []
+
+    def ask(prompt, check, attempts):
+        prompts.append(prompt)
+        return check({"shots": [json.loads(json.dumps(shot)) for _ in range(3)]})
+
+    monkeypatch.setattr(llm, "ask_json", ask)
+    cfg = monitor.channel("kidzulagum")
+    text = script_gen.script_text(script_gen.long_by_parts(cfg, "Colors"), "Colors", cfg, 160)
+    assert text.count("## S") == 18 and "narrator: one" in text
+    assert len(prompts) == 6 and "nothing yet" in prompts[0] and "milo: one" in prompts[1]
