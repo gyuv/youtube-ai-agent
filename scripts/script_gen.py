@@ -22,12 +22,15 @@ QUEUE = 2  # videos waiting per channel before --fill stops making more
 
 
 def prompt_for(cfg: dict, topic: str, fmt_name: str) -> str:
+    """The script. Titles and the thumbnail are a second, separate request: small free models
+    lose the thread in one long reply."""
     fmt = cfg["formats"][fmt_name]
     short = fmt_name == "short"
+    who = list(cfg["voices"])
     rules = "\n".join(f"- {r}" for r in lessons_engine.active_rules(cfg["key"])) or "- none yet"
-    size = ("6 to 9 shots, 60 to 100 spoken words in all, each shot one line of at most 12 words" if short
-            else "14 to 20 shots, 220 to 320 spoken words in all, 1 to 3 short lines per shot, grouped into 4 to 6 named sections")
-    return f"""Write a YouTube {'Short (vertical)' if short else 'video (16:9)'} for the channel "{cfg['name']}".
+    size = ("8 to 10 shots, 70 to 100 spoken words in all. Each shot has one line of 7 to 12 words" if short
+            else "18 to 22 shots, 240 to 320 spoken words in all. Each shot has 2 lines of 5 to 10 words. Use 4 to 6 section names")
+    return f"""Write a YouTube {'Short' if short else 'video'} for the channel "{cfg['name']}".
 Niche: {cfg['niche']}
 Tone: {cfg['tone']}
 Characters (never change them): {cfg['hosts']}
@@ -35,42 +38,56 @@ Topic: {topic}
 
 Rules:
 - {size}.
-- The first shot is the hook: at most 15 spoken words, straight into the moment. No greeting, no "in this video".
-- Something new on screen every {fmt['pattern_interrupt_seconds']} seconds: new angle, action, place or on-screen text.
+- The first shot is the hook: at most 15 spoken words, straight into the moment. No greeting.
+- Something new on screen every {fmt['pattern_interrupt_seconds']} seconds: new angle, action or place.
 - End on the payoff, then one short ask.
-- "visual" describes one concrete frame: who, doing what, where. No text or letters in it.
+- "visual" is one concrete frame: who, doing what, where. No lettering in it.
 - Never invent statistics, results or real people.
-- Speakers, exactly: {', '.join(cfg['voices'])}.
 Lessons from this channel's own past videos (follow every one):
 {rules}
 
-Reply with one JSON object:
+Reply with JSON only. "say" lines start with the speaker, one of: {', '.join(who)}.
+The shape, with two shots of a different story:
+{{"shots": [
+ {{"section": "Hook", "visual": "{who[0]} stares at an empty cookie jar in a sunny kitchen", "text": "GONE?!", "say": ["{who[0]}: Who ate the very last cookie while I was sleeping?"]}},
+ {{"section": "Clue", "visual": "Close-up of {who[1]} hiding crumbs behind their back", "text": "", "say": ["{who[1]}: Cookie? What cookie? I have never seen a cookie."]}}
+]}}"""
+
+
+def extras_prompt(cfg: dict, topic: str, script_text: str) -> str:
+    return f"""Channel "{cfg['name']}": {cfg['niche']}. A video about "{topic}" has this script:
+
+{script_text}
+
+Write its YouTube details, true to the script. Reply with JSON only, exactly these keys:
 {{"title_variants": [3 different titles, each under 60 characters],
-"description": "2-4 sentences, the main search phrase in the first one", "tags": [10-15], "hashtags": [3, without #],
+"description": "2 to 4 sentences, the main search phrase in the first one",
+"tags": [10 short tags], "hashtags": [3 words],
 "pinned_comment": "one question for viewers",
-"thumbnail": {{"A": "visual concept", "A_text": "at most 4 words", "B": "a clearly different concept", "B_text": "at most 4 words", "palette": [4 hex colors]}},
-"shots": [{{"section": "Hook", "visual": "...", "on_screen_text": "at most 5 words, or empty", "lines": [{{"speaker": "...", "text": "..."}}]}}]}}"""
+"thumbnail": {{"A": "picture idea", "A_text": "at most 4 words", "B": "a clearly different picture idea", "B_text": "at most 4 words", "palette": ["#FFD93D", 3 more hex colors that fit]}}}}"""
 
 
 def one_line(value, limit: int = 400) -> str:
     return re.sub(r"\s+", " ", str(value or "")).replace("[", "(").replace("]", ")").replace("<", "").replace(">", "").strip()[:limit]
 
 
-def package(data: dict, topic: str, cfg: dict, least: int = 0) -> dict[str, object]:
-    """Model JSON -> file contents. Raises ValueError with a reason the model can act on."""
+def script_text(data: dict, topic: str, cfg: dict, least: int = 0) -> str:
+    """Model JSON -> script.md. Raises ValueError with a reason the model can act on."""
     shots = data.get("shots")
-    if not isinstance(shots, list) or not 4 <= len(shots) <= 40:
-        raise ValueError("shots must be a list of 4 to 40")
+    if not isinstance(shots, list) or not 4 <= len(shots) <= 40 or not all(isinstance(s, dict) for s in shots):
+        raise ValueError("shots must be a list of 4 to 40 objects")
     out = [f"# {one_line(topic)}", ""]
     for i, shot in enumerate(shots, 1):
         out.append(f"## S{i:02d} | {one_line(shot.get('section'), 60).replace('|', '/') or 'Scene'}")
         out.append(f"[VISUAL: {one_line(shot.get('visual'))}]")
-        if one_line(shot.get("on_screen_text")):
-            out.append(f"[TEXT: {one_line(shot['on_screen_text'], 60)}]")
-        for line in shot.get("lines") or []:
-            if one_line(line.get("text")):
-                who = one_line(line.get("speaker")).lower()
-                out.append(f"{'narrator' if who.startswith('narrat') else who}: {one_line(line['text'])}")
+        if one_line(shot.get("text")):
+            out.append(f"[TEXT: {one_line(shot['text'], 60)}]")
+        say = shot.get("say")
+        for line in say if isinstance(say, list) else [say]:
+            who, _, words = one_line(line).partition(":")
+            if words.strip():
+                who = who.strip().lower()
+                out.append(f"{'narrator' if who.startswith('narrat') else who}: {words.strip()}")
         out.append("")
     text = "\n".join(out)
     try:
@@ -78,7 +95,11 @@ def package(data: dict, topic: str, cfg: dict, least: int = 0) -> dict[str, obje
     except YtosError as error:
         raise ValueError(str(error)) from error
     if spoken < least:
-        raise ValueError(f"only {spoken} spoken words in all; write at least {least}, with longer lines and more shots")
+        raise ValueError(f"only {spoken} spoken words in all; write at least {least}: longer lines and more shots")
+    return text
+
+
+def extras(data: dict, topic: str) -> dict[str, object]:
     meta = {
         "title_variants": [one_line(t, 100) for t in data.get("title_variants") or []][:3], "selected_title": 0,
         "description": str(data.get("description") or "").replace("<", "").replace(">", "").strip(),
@@ -107,7 +128,7 @@ bottom-right corner (YouTube puts the length there), and never the same words as
 
 Save as `thumbnail_A.jpg` and `thumbnail_B.jpg` here: 1280x720, under 2 MB. B is used if A's click rate is low.
 """
-    return {"script.md": text, "metadata.json": meta, "thumbnail_brief.md": brief}
+    return {"metadata.json": meta, "thumbnail_brief.md": brief}
 
 
 def next_topic(cfg: dict) -> str:
@@ -124,7 +145,8 @@ def generate(channel_name: str, topic: str | None = None, fmt: str | None = None
     fmt = fmt or cfg["default_format"]
     if fmt not in cfg["formats"]:
         raise YtosError(f"Unknown format {fmt!r}")
-    files = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: package(data, topic, cfg, 45 if fmt == "short" else 160), attempts=3)
+    text = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: script_text(data, topic, cfg, 45 if fmt == "short" else 160), attempts=4)
+    files = {"script.md": text, **llm.ask_json(extras_prompt(cfg, topic, text), lambda data: extras(data, topic), attempts=4)}
     state = pipeline.new(channel_name, topic, fmt)
     for name, content in files.items():
         (write_text if isinstance(content, str) else write_json)(folder_of(state) / name, content)

@@ -135,18 +135,18 @@ def test_reach_rates_as_fraction_or_percent():
     assert parse_reach([row("5.0"), row("0.5")])[1]["clicks"] == pytest.approx(1)
 
 
-def test_cloud_script_package(repo, monkeypatch):
-    reply = {"title_variants": ["A", "B", "C"], "description": "Blankets.", "tags": ["x"], "hashtags": ["#couple"], "pinned_comment": "?",
-             "thumbnail": {"A": "a", "A_text": "MINE", "B": "b", "B_text": "NO", "palette": ["#FFFFFF", "#000000", "#FF0000"]},
-             "shots": [{"section": "Hook", "visual": "Juu [sleeps]", "on_screen_text": "", "lines": [{"speaker": "Juu", "text": "Mine\nnow." + " no" * 12}]}] * 4}
-    monkeypatch.setattr(llm, "ask_json", lambda prompt, check, attempts: check(json.loads(json.dumps(reply))))
+def test_cloud_script(repo, monkeypatch):
+    details = {"title_variants": ["A", "B", "C"], "description": "Blankets.", "tags": ["x"], "hashtags": ["#couple"], "pinned_comment": "?",
+               "thumbnail": {"A": "a", "A_text": "MINE", "B": "b", "B_text": "NO", "palette": ["#FFFFFF", "#000000", "#FF0000"]}}
+    shots = {"shots": [{"section": "Hook", "visual": "Juu [sleeps]", "text": "", "say": ["Juu: Mine\nnow." + " no" * 12, "Narration: The end."]}] * 4}
+    monkeypatch.setattr(llm, "ask_json", lambda prompt, check, attempts: check(json.loads(json.dumps(details if "title_variants" in prompt else shots))))
     state = script_gen.generate("juu-muu")
     assert state["status"] == "SCRIPTED" and state["topic"].startswith("Juu and Muu fight")
-    assert "## S04 | Hook" in (folder_of(state) / "script.md").read_text()
-    assert script_gen.next_topic(monitor.channel("juu-muu")) != state["topic"]
-    with pytest.raises(ValueError, match="only 56 spoken words"):
-        script_gen.package(reply, "t", monitor.channel("juu-muu"), 60)
+    text = (folder_of(state) / "script.md").read_text()
+    assert "## S04 | Hook" in text and "narrator: The end." in text
+    cfg = monitor.channel("juu-muu")
+    assert script_gen.next_topic(cfg) != state["topic"]
+    with pytest.raises(ValueError, match="only 64 spoken words"):
+        script_gen.script_text(shots, "t", cfg, 70)
     with pytest.raises(ValueError, match="Speakers here"):
-        bad = json.loads(json.dumps(reply))
-        bad["shots"][0]["lines"][0]["speaker"] = "bob"
-        script_gen.package(bad, "t", monitor.channel("juu-muu"))
+        script_gen.script_text({"shots": [{"visual": "x", "say": "bob: hi"}] * 4}, "t", cfg)

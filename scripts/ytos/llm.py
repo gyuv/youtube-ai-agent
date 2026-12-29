@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import time
-import urllib.parse
 
 import requests
 
@@ -43,17 +42,10 @@ def _pollinations(prompt: str) -> str:
     return _chat("https://text.pollinations.ai/openai", env("POLLINATIONS_TEXT_MODEL") or "openai", prompt, env("POLLINATIONS_TOKEN"))
 
 
-def _pollinations_get(prompt: str) -> str:
-    """Pollinations' other keyless route, with its own limit. The prompt travels in the address."""
-    res = requests.get("https://text.pollinations.ai/" + urllib.parse.quote(prompt[:5000], safe=""), params={"model": "openai", "json": "true"}, timeout=180)
-    res.raise_for_status()
-    return res.text
-
-
 def ask_json(prompt: str, check=lambda data: data, attempts: int = 2):
     """First provider whose JSON passes `check` wins; check errors are fed back for the retry."""
     providers = [("Gemini", _gemini)] * bool(env("GEMINI_API_KEY")) + [("Groq", _groq)] * bool(env("GROQ_API_KEY"))
-    providers += [("Pollinations", _pollinations), ("Pollinations (simple)", _pollinations_get)]
+    providers.append(("Pollinations", _pollinations))
     errors = []
     for name, call in providers:
         feedback = ""
@@ -62,7 +54,7 @@ def ask_json(prompt: str, check=lambda data: data, attempts: int = 2):
                 time.sleep(45)  # free services limit how often you may ask
             try:
                 text = call(prompt + feedback)
-                result = check(json.loads(text[text.index("{"): text.rindex("}") + 1]))
+                result = check(json.loads(text[text.index("{"): text.rindex("}") + 1], strict=False))
                 print(f"Text from {name}")
                 return result
             except (requests.RequestException, RuntimeError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
