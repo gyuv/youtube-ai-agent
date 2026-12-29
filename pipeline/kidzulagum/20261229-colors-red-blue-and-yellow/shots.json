@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "channel": "kidzulagum",
+  "video_id": "20261229-colors-red-blue-and-yellow",
+  "format": "long",
+  "shots": [
+    {
+      "id": "S01",
+      "section": "Intro",
+      "visual": "milo sits on a blue stool, surrounded by red, blue and yellow toys",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S01-L01",
+          "speaker": "milo",
+          "text": "Hello friends! Let us learn about colors today."
+        },
+        {
+          "id": "S01-L02",
+          "speaker": "milo",
+          "text": "I am Milo, and I have a red bow tie for you."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 8.0
+    },
+    {
+      "id": "S02",
+      "section": "Intro",
+      "visual": "coco runs into frame with a blue ball in her mouth",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S02-L01",
+          "speaker": "coco",
+          "text": "Look at me! I have a blue ball to play."
+        },
+        {
+          "id": "S02-L02",
+          "speaker": "coco",
+          "text": "It is round and bounces so high."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.8
+    },
+    {
+      "id": "S03",
+      "section": "Intro",
+      "visual": "milo spins a yellow ribbon around his paw",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S03-L01",
+          "speaker": "milo",
+          "text": "Yellow is bright like the morning sun."
+        },
+        {
+          "id": "S03-L02",
+          "speaker": "milo",
+          "text": "Coco, do you like yellow too?"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S04",
+      "section": "First Try",
+      "visual": "milo holds a red crayon above a blank paper",
+      "on_screen_text": "RED IS FIRST",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S04-L01",
+          "speaker": "milo",
+          "text": "Today we will paint with red, red, red!"
+        },
+        {
+          "id": "S04-L02",
+          "speaker": "coco",
+          "text": "Red is the color of a big red apple."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.8
+    },
+    {
+      "id": "S05",
+      "section": "First Try",
+      "visual": "coco rolls a blue ball across a rug",
+      "on_screen_text": "BLUE NEXT",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S05-L01",
+          "speaker": "coco",
+          "text": "Now we see blue, blue, blue!"
+        },
+        {
+          "id": "S05-L02",
+          "speaker": "milo",
+          "text": "Blue is the color of a wide blue sky."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.0
+    },
+    {
+      "id": "S06",
+      "section": "First Try",
+      "visual": "milo waves a yellow scarf in the air",
+      "on_screen_text": "YELLOW LAST",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S06-L01",
+          "speaker": "milo",
+          "text": "Lastly comes yellow, yellow, yellow!"
+        },
+        {
+          "id": "S06-L02",
+          "speaker": "coco",
+          "text": "Yellow is the color of the bright sun."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S07",
+      "section": "Color Intro",
+      "visual": "milo sits on a red cushion, holding a red ball",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S07-L01",
+          "speaker": "milo",
+          "text": "Red is the color of a big red apple"
+        },
+        {
+          "id": "S07-L02",
+          "speaker": "coco",
+          "text": "I see red, red, red, everywhere!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.0
+    },
+    {
+      "id": "S08",
+      "section": "Color Intro",
+      "visual": "coco rolls a blue ball across a blue rug",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S08-L01",
+          "speaker": "coco",
+          "text": "Blue is the color of a wide blue sky"
+        },
+        {
+          "id": "S08-L02",
+          "speaker": "milo",
+          "text": "I see blue, blue, blue, floating by!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.4
+    },
+    {
+      "id": "S09",
+      "section": "Color Intro",
+      "visual": "milo holds a yellow sun toy against a yellow backdrop",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S09-L01",
+          "speaker": "milo",
+          "text": "Yellow is bright like the morning sun"
+        },
+        {
+          "id": "S09-L02",
+          "speaker": "coco",
+          "text": "I see yellow, yellow, glowing fun!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S10",
+      "section": "Color Quest",
+      "visual": "milo kneels in a meadow, points at a bright red ladybug",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S10-L01",
+          "speaker": "milo",
+          "text": "Red is the color of a shiny red apple, what do you see?"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S11",
+      "section": "Color Quest",
+      "visual": "coco sniffs a deep blue flower in the meadow",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S11-L01",
+          "speaker": "coco",
+          "text": "Blue is the color of a wide blue sky, can you spot it?"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S12",
+      "section": "Color Quest",
+      "visual": "milo holds up a bright yellow sunflower, coco watches",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S12-L01",
+          "speaker": "milo",
+          "text": "Yellow is bright like the morning sun, what shines bright?"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 4.0
+    },
+    {
+      "id": "S13",
+      "section": "Color",
+      "visual": "milo bats a red ball across a sunlit rug",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S13-L01",
+          "speaker": "milo",
+          "text": "Red is the color of a shiny red apple"
+        },
+        {
+          "id": "S13-L02",
+          "speaker": "coco",
+          "text": "I see red, red, red, everywhere!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.0
+    },
+    {
+      "id": "S14",
+      "section": "Color",
+      "visual": "coco spins a blue balloon in a grassy field",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S14-L01",
+          "speaker": "milo",
+          "text": "Blue is the color of a wide blue sky"
+        },
+        {
+          "id": "S14-L02",
+          "speaker": "coco",
+          "text": "I see blue, blue, blue, floating by!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.4
+    },
+    {
+      "id": "S15",
+      "section": "Color",
+      "visual": "milo and coco splash in a yellow puddle",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S15-L01",
+          "speaker": "milo",
+          "text": "Yellow is bright like the morning sun"
+        },
+        {
+          "id": "S15-L02",
+          "speaker": "coco",
+          "text": "I see yellow, yellow, glowing fun!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    },
+    {
+      "id": "S16",
+      "section": "Wrap Up",
+      "visual": "milo sits on a rainbow, pointing to colors in the sky",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S16-L01",
+          "speaker": "milo",
+          "text": "Red is the color of a shiny red apple"
+        },
+        {
+          "id": "S16-L02",
+          "speaker": "coco",
+          "text": "I see red, red, red, everywhere!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.0
+    },
+    {
+      "id": "S17",
+      "section": "Wrap Up",
+      "visual": "coco spins in a field of blue flowers, looking up at the sky",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S17-L01",
+          "speaker": "milo",
+          "text": "Blue is the color of a wide blue sky"
+        },
+        {
+          "id": "S17-L02",
+          "speaker": "coco",
+          "text": "I see blue, blue, blue, floating by!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 6.4
+    },
+    {
+      "id": "S18",
+      "section": "Wrap Up",
+      "visual": "milo and coco stand under a bright sun, pointing downward",
+      "on_screen_text": "",
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S18-L01",
+          "speaker": "milo",
+          "text": "Yellow is bright like the morning sun"
+        },
+        {
+          "id": "S18-L02",
+          "speaker": "coco",
+          "text": "I see yellow, yellow, glowing fun!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 5.2
+    }
+  ]
+}

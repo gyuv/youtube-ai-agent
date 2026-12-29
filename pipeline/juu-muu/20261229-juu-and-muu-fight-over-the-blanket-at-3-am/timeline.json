@@ -1,0 +1,68 @@
+{
+  "shots": [
+    {
+      "id": "S01",
+      "section": "Hook",
+      "start": 0.0,
+      "end": 2.3,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S02",
+      "section": "Shift",
+      "start": 2.3,
+      "end": 4.433,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S03",
+      "section": "Pull",
+      "start": 4.433,
+      "end": 7.967,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S04",
+      "section": "Release",
+      "start": 7.967,
+      "end": 10.933,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S05",
+      "section": "Tug",
+      "start": 10.933,
+      "end": 13.133,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S06",
+      "section": "Snap",
+      "start": 13.133,
+      "end": 16.033,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S07",
+      "section": "Settle",
+      "start": 16.033,
+      "end": 20.833,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S08",
+      "section": "Payoff",
+      "start": 20.833,
+      "end": 22.8,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S09",
+      "section": "Ask",
+      "start": 22.8,
+      "end": 25.3,
+      "visual": "pollinations"
+    }
+  ],
+  "seconds": 25.3
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "channel": "juu-muu",
+  "video_id": "20261229-juu-and-muu-fight-over-the-blanket-at-3-am",
+  "topic": "Juu and Muu fight over the blanket at 3 AM",
+  "format": "short",
+  "status": "RENDERED",
+  "approved": false,
+  "approval": null,
+  "render": {
+    "at": "2026-12-29T20:21:25Z",
+    "final_sha256": "c9a94e1cba770caef197391ef3e17709b0eb8dffa1afed047405ed12f58029d6",
+    "script_key": "af102c27fd7aac6de6ec",
+    "seconds": 25.3,
+    "run_id": "52603113357",
+    "reused": {
+      "stems_new": 9,
+      "stems_cached": 0,
+      "shots_new": 9,
+      "shots_cached": 0
+    }
+  },
+  "upload": null,
+  "youtube": null,
+  "monitoring": {
+    "checkpoints": {}
+  },
+  "history": [
+    {
+      "at": "2026-12-29T20:14:30Z",
+      "from": null,
+      "to": "IDEATED",
+      "note": "created"
+    },
+    {
+      "at": "2026-12-29T20:14:30Z",
+      "from": "IDEATED",
+      "to": "SCRIPTED",
+      "note": ""
+    },
+    {
+      "at": "2026-12-29T20:21:26Z",
+      "from": "SCRIPTED",
+      "to": "RENDERED",
+      "note": "25.3s"
+    }
+  ]
+}

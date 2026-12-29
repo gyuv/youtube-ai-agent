@@ -1,0 +1,46 @@
+{
+  "final_sha256": "c9a94e1cba770caef197391ef3e17709b0eb8dffa1afed047405ed12f58029d6",
+  "checked_at": "2026-12-29T20:21:26Z",
+  "checks": [
+    {
+      "level": "PASS",
+      "code": "size",
+      "message": "1080x1920 at 30 fps"
+    },
+    {
+      "level": "PASS",
+      "code": "duration",
+      "message": "duration 25.3s (target 12-60s)"
+    },
+    {
+      "level": "PASS",
+      "code": "loudness",
+      "message": "loudness -15.1 LUFS (target -14)"
+    },
+    {
+      "level": "PASS",
+      "code": "true_peak",
+      "message": "true peak -4.4 dBTP (limit -0.5)"
+    },
+    {
+      "level": "PASS",
+      "code": "black_frames",
+      "message": "no black frames"
+    },
+    {
+      "level": "PASS",
+      "code": "silence",
+      "message": "no silence over 1.5s"
+    },
+    {
+      "level": "PASS",
+      "code": "caption_sync",
+      "message": "captions match the voice timing on every line"
+    },
+    {
+      "level": "PASS",
+      "code": "av_length",
+      "message": "video and timeline lengths differ by 0.00s"
+    }
+  ]
+}

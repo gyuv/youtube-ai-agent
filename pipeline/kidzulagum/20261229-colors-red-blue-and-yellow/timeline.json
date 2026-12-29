@@ -1,0 +1,131 @@
+{
+  "shots": [
+    {
+      "id": "S01",
+      "section": "Intro",
+      "start": 0.0,
+      "end": 9.3,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S02",
+      "section": "Intro",
+      "start": 9.3,
+      "end": 16.467,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S03",
+      "section": "Intro",
+      "start": 16.467,
+      "end": 22.333,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S04",
+      "section": "First Try",
+      "start": 22.333,
+      "end": 29.467,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S05",
+      "section": "First Try",
+      "start": 29.467,
+      "end": 36.067,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S06",
+      "section": "First Try",
+      "start": 36.067,
+      "end": 42.867,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S07",
+      "section": "Color Intro",
+      "start": 42.867,
+      "end": 50.0,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S08",
+      "section": "Color Intro",
+      "start": 50.0,
+      "end": 57.467,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S09",
+      "section": "Color Intro",
+      "start": 57.467,
+      "end": 64.167,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S10",
+      "section": "Color Quest",
+      "start": 64.167,
+      "end": 68.9,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S11",
+      "section": "Color Quest",
+      "start": 68.9,
+      "end": 73.533,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S12",
+      "section": "Color Quest",
+      "start": 73.533,
+      "end": 78.233,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S13",
+      "section": "Color",
+      "start": 78.233,
+      "end": 85.567,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S14",
+      "section": "Color",
+      "start": 85.567,
+      "end": 93.0,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S15",
+      "section": "Color",
+      "start": 93.0,
+      "end": 99.7,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S16",
+      "section": "Wrap Up",
+      "start": 99.7,
+      "end": 107.033,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S17",
+      "section": "Wrap Up",
+      "start": 107.033,
+      "end": 114.467,
+      "visual": "pollinations"
+    },
+    {
+      "id": "S18",
+      "section": "Wrap Up",
+      "start": 114.467,
+      "end": 121.167,
+      "visual": "pollinations"
+    }
+  ],
+  "seconds": 121.167
+}
