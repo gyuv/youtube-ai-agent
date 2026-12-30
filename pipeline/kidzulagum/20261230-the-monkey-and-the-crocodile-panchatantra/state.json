@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "channel": "kidzulagum",
+  "video_id": "20261230-the-monkey-and-the-crocodile-panchatantra",
+  "topic": "The monkey and the crocodile (Panchatantra)",
+  "format": "short",
+  "status": "SCRIPTED",
+  "approved": false,
+  "approval": null,
+  "render": null,
+  "upload": null,
+  "youtube": null,
+  "monitoring": {
+    "checkpoints": {}
+  },
+  "history": [
+    {
+      "at": "2026-12-30T05:50:44Z",
+      "from": null,
+      "to": "IDEATED",
+      "note": "created"
+    },
+    {
+      "at": "2026-12-30T05:50:44Z",
+      "from": "IDEATED",
+      "to": "SCRIPTED",
+      "note": ""
+    }
+  ],
+  "flow": {
+    "needed": 6,
+    "ready": 0
+  }
+}
