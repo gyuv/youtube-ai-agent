@@ -22,6 +22,37 @@ from ytos.state import all_states, folder_of
 QUEUE = 2  # videos waiting per channel before --fill stops making more
 
 
+def film_prompt(cfg: dict, topic: str, fmt_name: str) -> str:
+    """For channels whose shots are Google Flow clips: every shot costs credits, so few and strong."""
+    short = fmt_name == "short"
+    rules = "\n".join(f"- {r}" for r in lessons_engine.active_rules(cfg["key"]) + lessons_engine.hints(cfg["key"])) or "- none yet"
+    language = {"ta": "Tamil", "en": "English"}.get(cfg["language"], cfg["language"])
+    names = " and ".join(c["name"] for c in cfg["characters"])
+    return f"""Write and direct a {'vertical YouTube Short' if short else 'YouTube video'} for "{cfg['name']}".
+Niche: {cfg['niche']}
+Tone: {cfg['tone']}
+Host: {cfg['hosts']}
+Topic: {topic}
+
+Every shot becomes one AI-generated 3D film clip, so make each one count.
+- Exactly {'6' if short else '14'} shots, one spoken line each, 8 to 13 words, 4 to 7 seconds when spoken. {'55 to 80' if short else '130 to 180'} words in all.
+- All spoken lines in natural spoken {language}, in {language} script, simple enough for a 3-year-old. No English words in Latin letters.
+- Shot 1 is the hook: {names} on screen in the middle of something surprising or funny. No greeting.
+- A real story: a wish or a problem, it gets harder, a clever or kind turn, a happy ending. The last line asks the child one question.
+- {names} is on screen in at least shots 1 and {'6' if short else '14'}, and wherever it fits.
+- The gentle version: nobody is hurt, eaten or killed. No human children, no real people.
+
+"visual" is the direction for the clip, in English, 40 to 80 words, starting with who does what:
+- name {names} by name (the look is added for you), and describe every other character in full: species, colours, size, one clothing detail. Repeat that description word for word in every shot it appears in.
+- one clear action with emotion and movement that matches the spoken line, the place, the light, and one camera move (slow push in, gentle orbit, low tracking shot, crane up).
+- vary the shots: wide, close-up, low angle, over the shoulder. No text or letters in the picture.
+Lessons from this channel's own past videos (follow every one):
+{rules}
+
+Reply with JSON only. "say" starts with the speaker, one of: {', '.join(cfg['voices'])} ({', '.join(c['name'].lower() for c in cfg['characters'])} when the host talks, narrator for the story).
+{{"shots": [{{"section": "Hook", "visual": "...", "text": "", "say": ["narrator: ..."]}}]}}"""
+
+
 def prompt_for(cfg: dict, topic: str, fmt_name: str) -> str:
     """The script. Titles and the thumbnail are a second, separate request: small free models
     lose the thread in one long reply."""
@@ -94,8 +125,8 @@ def extras_prompt(cfg: dict, topic: str, script_text: str) -> str:
 
 {script_text}
 
-Write its YouTube details, true to the script. Reply with JSON only, exactly these keys:
-{{"title_variants": [3 different titles, each under 60 characters],
+Write its YouTube details, true to the script.{' Titles in Tamil with one or two emoji, ending in a short English part parents search for, such as "| Tamil Story for Kids". Description: two Tamil sentences, then one English one. Tags: a mix of Tamil and English.' if cfg['language'] == 'ta' else ''} Reply with JSON only, exactly these keys:
+{{"title_variants": [3 different titles, each under {90 if cfg['language'] == 'ta' else 60} characters],
 "description": "2 to 4 sentences, the main search phrase in the first one",
 "tags": [10 short tags], "hashtags": [3 words],
 "pinned_comment": "one question for viewers",
@@ -106,6 +137,14 @@ def one_line(value, limit: int = 400) -> str:
     return re.sub(r"\s+", " ", str(value or "")).replace("[", "(").replace("]", ")").replace("<", "").replace(">", "").strip()[:limit]
 
 
+def speaker(who: str, cfg: dict) -> str:
+    """Models call the narrator many things, and the host by the Tamil name."""
+    for c in cfg.get("characters", []):
+        if who in {n.lower() for n in c.get("also", [])}:
+            return c["name"].lower()
+    return "narrator" if who.startswith("narrat") or who in ("both", "all", "together") else who
+
+
 def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int = 4) -> str:
     """Model JSON -> script.md. Raises ValueError with a reason the model can act on."""
     shots = data.get("shots")
@@ -114,7 +153,7 @@ def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int =
     out = [f"# {one_line(topic)}", ""]
     for i, shot in enumerate(shots, 1):
         out.append(f"## S{i:02d} | {one_line(shot.get('section'), 60).replace('|', '/') or 'Scene'}")
-        out.append(f"[VISUAL: {one_line(shot.get('visual'))}]")
+        out.append(f"[VISUAL: {one_line(shot.get('visual'), 900)}]")
         if one_line(shot.get("scene")):
             out.append(f"[SCENE: {one_line(shot['scene'], 160)}]")
         props = [(one_line(p[0], 12), one_line(p[1], 30).replace(",", "")) for p in shot.get("props") or [] if isinstance(p, list) and len(p) == 2 and str(p[0]).strip() and not str(p[0]).isascii()]
@@ -131,7 +170,7 @@ def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int =
             who, _, words = one_line(line).partition(":")
             if words.strip():
                 who = who.strip().lower()
-                out.append(f"{'narrator' if who.startswith('narrat') or who in ('both', 'all', 'together') else who}: {words.strip()}")
+                out.append(f"{speaker(who, cfg)}: {words.strip()}")
         out.append("")
     text = "\n".join(out)
     try:
@@ -143,12 +182,28 @@ def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int =
     return text
 
 
+def film_text(data: dict, topic: str, cfg: dict, fmt: str) -> str:
+    text = script_text(data, topic, cfg, 35 if fmt == "short" else 90)
+    shots = script.parse(text, cfg)
+    spoken = " ".join(l["text"] for s in shots for l in s["lines"])
+    if cfg["language"] == "ta" and sum("\u0b80" <= c <= "\u0bff" for c in spoken) < 0.7 * sum(not c.isspace() for c in spoken):
+        raise ValueError("the spoken lines must be in Tamil script")
+    if len(shots) > (7 if fmt == "short" else 16):
+        raise ValueError(f"{len(shots)} shots is too many: every clip costs credits")
+    thin = [s["id"] for s in shots if script.words(s["visual"]) < 20]
+    if thin:
+        raise ValueError(f"the visual of {', '.join(thin)} is too thin: 40 to 80 words")
+    if not any(re.search(rf"\b{c['name']}\b", shots[0]["visual"], re.I) for c in cfg["characters"]):
+        raise ValueError(f"shot 1 must show {cfg['characters'][0]['name']}")
+    return text
+
+
 def extras(data: dict, topic: str) -> dict[str, object]:
     meta = {
         "title_variants": [one_line(t, 100) for t in data.get("title_variants") or []][:3], "selected_title": 0,
         "description": str(data.get("description") or "").replace("<", "").replace(">", "").strip(),
         "tags": [one_line(t, 30) for t in data.get("tags") or [] if one_line(t)][:15],
-        "hashtags": [re.sub(r"\W", "", str(t)) for t in data.get("hashtags") or [] if re.sub(r"\W", "", str(t))][:3],
+        "hashtags": [re.sub(r"[\s#,]", "", str(t)) for t in data.get("hashtags") or [] if re.sub(r"[\s#,]", "", str(t))][:3],
         "pinned_comment": one_line(data.get("pinned_comment")),
         "thumbnail_text": [one_line((data.get("thumbnail") or {}).get(k), 28) for k in ("A_text", "B_text")] if isinstance(data.get("thumbnail"), dict) else [],
     }
@@ -190,7 +245,11 @@ def generate(channel_name: str, topic: str | None = None, fmt: str | None = None
     fmt = fmt or cfg["default_format"]
     if fmt not in cfg["formats"]:
         raise YtosError(f"Unknown format {fmt!r}")
-    if fmt == "long" and llm.keyless():
+    if cfg.get("engine") == "flow":
+        if llm.keyless():
+            raise YtosError("Flow scripts need GEMINI_API_KEY or GROQ_API_KEY: every clip costs credits, so the script has to be good")
+        text = llm.ask_json(film_prompt(cfg, topic, fmt), lambda data: film_text(data, topic, cfg, fmt), attempts=4)
+    elif fmt == "long" and llm.keyless():
         text = script_text(long_by_parts(cfg, topic), topic, cfg)
     else:
         text = llm.ask_json(prompt_for(cfg, topic, fmt), lambda data: script_text(data, topic, cfg, 45 if fmt == "short" else 160), attempts=4)

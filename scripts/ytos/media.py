@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tarfile
 import time
+import unicodedata
 import urllib.parse
 from pathlib import Path
 
@@ -157,7 +158,8 @@ def make_image(prompt: str, width: int, height: int, seed: int, path: Path, clea
                 except (requests.RequestException, RuntimeError, KeyError, ValueError) as error:
                     _failures[name] = _failures.get(name, 0) + 1
                     status = getattr(getattr(error, "response", None), "status_code", type(error).__name__)
-                    print(f"  image from {name} failed ({status})")
+                    said = getattr(getattr(error, "response", None), "text", "") or ""
+                    print(f"  image from {name} failed ({status}) {' '.join(said.split())[:200] if status == 400 else ''}")
                     if attempt < 3:  # keyless Pollinations answers 402 until about 45 seconds have passed
                         time.sleep(45 if status in (402, 429) else 6 * (attempt + 1))
                 finally:
@@ -199,6 +201,18 @@ def emoji_art(emoji: str, folder: Path) -> Path | None:
                 continue
     print(f"  no picture for {emoji}")
     return None
+
+
+def missing_letters(text: str, family: str) -> list[str]:
+    """Letters the bundled caption font can't draw. Emoji are left to the system font."""
+    import skia
+
+    file = {"Lilita One": "LilitaOne-Regular.ttf", "Coiny": "Coiny-Regular.ttf"}.get(family)
+    if not file:
+        return []
+    face = skia.Typeface.MakeFromFile(str(root() / "assets" / "fonts" / file))
+    letters = sorted({c for c in text if c.isalpha() or unicodedata.category(c).startswith("M") and c != "\ufe0f"})
+    return [c for c, glyph in zip(letters, face.unicharsToGlyphs([ord(c) for c in letters])) if not glyph]
 
 
 # ── Analysis ──

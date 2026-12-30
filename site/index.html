@@ -62,7 +62,7 @@ function draw(d) {
   const waiting = d.videos.filter(v => v.status === "RENDERED" || v.status === "APPROVED");
   out.push(el("h2", { textContent: "Ready to watch" }), ...(waiting.length ? waiting.map(v => review(v, by[v.channel])) : [el("p", { className: "dim" }, "Nothing is waiting for you. ", link("See what is running", `https://github.com/${repo}/actions`))]));
   const making = d.videos.filter(v => v.status === "SCRIPTED" || v.status === "IDEATED");
-  if (making.length) out.push(el("h2", { textContent: "Being made" }), el("ul", {}, ...making.map(v => el("li", { textContent: `${by[v.channel].name}: ${v.title}` }))));
+  if (making.length) out.push(el("h2", { textContent: "Being made" }), el("ul", {}, ...making.map(v => el("li", { textContent: `${by[v.channel].name}: ${v.title}${v.clips ? ` (Google Flow clips: ${v.clips.ready} of ${v.clips.needed}, made while your PC is on)` : ""}` }))));
   const live = d.videos.filter(v => v.youtube.url);
   out.push(el("h2", { textContent: "On YouTube" }), live.length ? table(["Video", "Goes live", "Views", "Click rate", "Watched", "Result"], live.map(v => {
     const c = Object.values(v.checkpoints).filter(x => x.views != null).pop() || {};

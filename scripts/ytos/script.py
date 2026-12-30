@@ -29,7 +29,7 @@ LINE = re.compile(r"^([A-Za-z][\w-]*)\s*(?:<([^>]*)>)?\s*:\s*(.+)$")
 TAG = {"rate": re.compile(r"^[+-]\d{1,3}%$"), "volume": re.compile(r"^[+-]\d{1,3}%$"), "pitch": re.compile(r"^[+-]\d{1,3}Hz$")}
 WORDS_PER_MINUTE = 150
 ACTIONS = ["wave", "jump", "clap", "dance", "point", "spin", "gasp", "laugh", "sad", "hide", "nod", "shake"]
-KEEP = ("source", "seed", "motion")  # shots.json fields script.md doesn't carry
+KEEP = ("source", "seed", "motion", "take")  # shots.json fields script.md doesn't carry
 
 
 def parse(text: str, cfg: dict) -> list[dict]:
@@ -112,7 +112,8 @@ def sync(state: dict) -> dict:
 
 
 def words(text: str) -> int:
-    return len(re.findall(r"[^\W_]+(?:['’][^\W_]+)*", text))
+    """By spaces and dashes: splitting on letters breaks Tamil, whose vowel signs aren't letters to Python."""
+    return sum(any(c.isalnum() for c in part) for part in re.split(r"[\s—–]+", text))
 
 
 def content_key(state: dict) -> str:

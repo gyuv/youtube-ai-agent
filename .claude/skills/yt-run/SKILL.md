@@ -28,6 +28,15 @@ video and what it is waiting for.
   `python scripts/render.py CHANNEL VIDEO_ID`. Voices need access to
   `speech.platform.bing.com`; if that is blocked, use the cloud.
 
+## Kidz Ulagam: Google Flow clips
+
+After a render says `WAITING ... clips are ready`, the owner's PC makes the
+clips (`cloud/flow/start-flow.ps1`, window left open) and starts the final
+render itself. Ask whether the PC is on before looking for another cause. Clips
+cost credits: editing a shot's `[VISUAL]`, or adding `"take": 2` to it in
+`shots.json`, buys a new one, so say so and get a yes. Changing only the words
+is free unless the line gets longer than its clip.
+
 ## Change one line or shot
 
 Edit `script.md` and render again. Unchanged voice lines, images and shots

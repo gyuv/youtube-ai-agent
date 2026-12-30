@@ -5,7 +5,8 @@
   python scripts/render.py --pending                         every SCRIPTED video, and any still missing an image
 
 Everything is cached by content, so after editing one line of script.md only that voice line and
-that shot are made again. Each shot is a cartoon of the channel's hosts (ytos/cartoon.py), unless you put
+that shot are made again. A shot is a Google Flow clip (ytos/flow.py) or a cartoon of the hosts
+(ytos/cartoon.py), by the channel's "engine", unless you put
 assets/{shot}.mp4|jpg there (Google Flow, OpenShorts, your own) or set its "source" in shots.json.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ytos import media, qa, script, sound
+from ytos import flow, media, qa, script, sound
 from ytos.core import YtosError, channel, cli, iso, key_of, read_json, root, sha256, write_json, write_text
 from ytos.state import all_states, folder_of, invalidate, is_at_least, load, save, transition
 
@@ -57,11 +58,10 @@ def groups(words: list[dict], size: int) -> list[list[dict]]:
     return [g for g in out if g]
 
 
-def ass_file(words: list[dict], title: str, seconds: float, fmt: dict, color: str) -> str:
+def ass_file(words: list[dict], title: str, seconds: float, fmt: dict, color: str, font: str = "Lilita One") -> str:
     w, h = fmt["width"], fmt["height"]
     unit = min(w, h)
     bgr = f"&H00{color[5:7]}{color[3:5]}{color[1:3]}"
-    font = os.environ.get("YTOS_FONT", "Lilita One")
     margin = int(h * (0.24 if h > w else 0.07))  # Shorts: above the title and buttons
     style = f"{font},{{size}},&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,{unit // 130},3,{{align}},{unit // 12},{unit // 12},{{margin}},1"
     head = "\n".join([
@@ -117,11 +117,12 @@ def prop_times(props: list[dict], words: list[dict], seconds: float) -> list[flo
 def image_prompt(visual: str, cfg: dict) -> str:
     """Image models don't know the hosts' names and draw people instead, so say what each one is."""
     named = False
-    for name, look in cfg["looks"].items():
+    looks = cfg.get("looks") or {c["name"].lower(): c["look"] for c in cfg.get("characters", [])}
+    for name, look in looks.items():
         visual, count = re.subn(rf"\b{name}\b", look, visual, flags=re.I)
         named = named or count > 0
-    cast = "" if named else f" Characters: {'; '.join(cfg['looks'].values())}."
-    return f"{cfg['visual_style']}. {visual}.{cast} No text"
+    cast = "" if named else f" Characters: {'; '.join(looks.values())}."
+    return f"{cfg.get('visual_style') or cfg['film_style']}. {visual}.{cast} No text"
 
 
 def cartoon_file() -> str:
@@ -131,9 +132,11 @@ def cartoon_file() -> str:
 class Renderer:
     def __init__(self, state: dict):
         self.state, self.folder, self.cfg = state, folder_of(state), channel(state["channel"])
-        self.fmt = self.cfg["formats"][state["format"]]
+        self.fmt = dict(self.cfg["formats"][state["format"]])
+        self.fmt["caption_words"] = self.cfg.get("caption_words", self.fmt["caption_words"])
         self.work = self.folder / "work"
         self.used: set[Path] = set()
+        self.clips: dict[str, Path] = {}
         self.count = {"stems_new": 0, "stems_cached": 0, "shots_new": 0, "shots_cached": 0}
         for name in ("audio", "visuals", "segments"):
             (self.work / name).mkdir(parents=True, exist_ok=True)
@@ -172,6 +175,8 @@ class Renderer:
             return self.pinterest(shot, source), "pinterest"
         if kind not in ("auto", "still"):
             raise YtosError(f"{shot['id']}: unknown source type {kind!r} (auto, still, file or pinterest)")
+        if kind == "auto" and shot["id"] in self.clips:
+            return self.clips[shot["id"]], "flow"
         if kind == "auto" and self.cfg.get("cast"):
             return self.backdrop(shot)
         prompt = image_prompt(shot["visual"], self.cfg)
@@ -184,6 +189,56 @@ class Renderer:
         origin = media.make_image(prompt, self.fmt["width"], self.fmt["height"], seed, path)
         write_json(note, {"from": origin})
         return path, origin
+
+    def flow_clips(self, shots: list[dict], seconds: dict[str, float]) -> None:
+        """Collect this video's Google Flow clips, or say which ones the PC still has to make."""
+        mine = [s for s in shots if s["source"].get("type", "auto") == "auto" and not list((self.folder / "assets").glob(f"{s['id']}.*"))]
+        jobs, ready = flow.jobs(self.state, mine, seconds), 0
+        for job in jobs:
+            path = self.work / "visuals" / f"flow-{job['key']}.mp4"
+            if flow.fetch(job["key"], path):
+                ready += 1
+                self.used.add(path)
+                self.clips[job["shot"]] = path
+        self.state["flow"] = {"needed": len(jobs), "ready": ready}
+        save(self.state)
+        if ready < len(jobs):
+            raise flow.WaitingForClips(f"{ready} of {len(jobs)} Google Flow clips are ready; the PC worker makes the rest")
+
+    def frame(self) -> Path | None:
+        """The channel's border and badge, drawn once."""
+        look = self.cfg.get("frame")
+        if not look:
+            return None
+        import skia
+
+        from ytos.cartoon import fill, line
+
+        w, h, logo = self.fmt["width"], self.fmt["height"], root() / look["logo"]
+        path = self.work / "visuals" / f"frame-{key_of(look, w, h, sha256(logo))}.png"
+        if self.cached(path):
+            return path
+        surface = skia.Surface(w, h)
+        c, edge = surface.getCanvas(), 18 if h > w else 14
+        c.clear(0)
+        hole = skia.Path()
+        hole.addRect(skia.Rect.MakeWH(w, h))
+        hole.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(edge, edge, w - edge, h - edge), edge * 2, edge * 2))
+        hole.setFillType(skia.PathFillType.kEvenOdd)
+        c.drawPath(hole, fill(look["color"]))
+        size = 96 if h > w else 72
+        font = skia.Font(skia.Typeface.MakeFromFile(str(root() / "assets" / "fonts" / "LilitaOne-Regular.ttf")), size * 0.5)
+        x = y = edge * 3
+        c.drawRoundRect(skia.Rect.MakeXYWH(x, y, size + 58 + font.measureText(look["label"]), size + 20), size, size, fill("#000000", 0.45))
+        disc = skia.Path().addCircle(x + 10 + size / 2, y + 10 + size / 2, size / 2)
+        c.save()
+        c.clipPath(disc, doAntiAlias=True)
+        c.drawImageRect(skia.Image.open(str(logo)), skia.Rect.MakeXYWH(x + 10, y + 10, size, size), skia.SamplingOptions(skia.CubicResampler.Mitchell()))
+        c.restore()
+        c.drawPath(disc, line("#ffffff", 5))
+        c.drawString(look["label"], x + size + 28, y + 10 + size * 0.67, font, fill("#ffffff"))
+        surface.makeImageSnapshot().save(str(path), skia.kPNG)
+        return path
 
     def backdrop(self, shot: dict) -> tuple[Path | None, str]:
         """The set for a cartoon shot. None means the built-in drawn landscape."""
@@ -200,7 +255,7 @@ class Renderer:
     def cartoon(self, index: int, shot: dict, backdrop: Path | None, frames: int, words: list[dict], lines: list[dict], new_set: bool, last: bool) -> tuple[Path, list[tuple[float, str]]]:
         """Animate the hosts. Returns the segment and when its sound effects play."""
         w, h, seconds = self.fmt["width"], self.fmt["height"], frames / FPS
-        captions = ass_file(words, shot["on_screen_text"], seconds, self.fmt, self.cfg["caption_color"])
+        captions = ass_file(words, shot["on_screen_text"], seconds, self.fmt, self.cfg["caption_color"], self.cfg.get("caption_font", "Lilita One"))
         art = [(p, media.emoji_art(p["emoji"], self.work / "visuals")) for p in shot["props"]]
         art = [(p, file) for p, file in art if file]
         self.used |= {file for _, file in art}
@@ -263,11 +318,12 @@ class Renderer:
 
     def segment(self, index: int, shot: dict, visual: Path, frames: int, words: list[dict]) -> Path:
         w, h = self.fmt["width"], self.fmt["height"]
-        captions = ass_file(words, shot["on_screen_text"], frames / FPS, self.fmt, self.cfg["caption_color"])
+        captions = ass_file(words, shot["on_screen_text"], frames / FPS, self.fmt, self.cfg["caption_color"], self.cfg.get("caption_font", "Lilita One"))
         motion = shot.get("motion") or MOTIONS[index % len(MOTIONS)]
         if motion not in MOTIONS:
             raise YtosError(f"{shot['id']}: motion must be one of {', '.join(MOTIONS)}")
-        path = self.work / "segments" / f"{key_of(VERSION, sha256(visual), captions, frames, w, h, motion)}.mp4"
+        frame = self.frame()
+        path = self.work / "segments" / f"{key_of(VERSION, sha256(visual), captions, frames, w, h, motion, frame and frame.name)}.mp4"
         if self.cached(path):
             self.count["shots_cached"] += 1
             return path
@@ -283,10 +339,16 @@ class Renderer:
                    f"zoompan=z='{zoom}':x='{x}':y='(ih-ih/zoom)/2':d={frames}:s={w}x{h}:fps={FPS}")
         else:
             source = ["-stream_loop", "-1", "-i", visual.resolve()]
-            fit = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS}"
+            have = float(next(s for s in media.probe(visual)["streams"] if s["codec_type"] == "video").get("duration") or 0)
+            slower = min(max(frames / FPS / have, 1), 1.3) if have else 1  # a slightly short clip is slowed, not looped
+            fit = f"setpts={slower:.4f}*PTS,fps={FPS},scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h}"
         part = path.with_suffix(".part.mp4")
         fonts = str(root() / "assets" / "fonts").replace("\\", "/").replace(":", "\\:")
-        media.ffmpeg(*source, "-vf", f"{fit},setsar=1,ass=captions.ass:fontsdir='{fonts}'", "-frames:v", frames, "-an", "-c:v", "libx264", "-preset", "veryfast",
+        look = f"{fit},setsar=1"
+        if frame:
+            source += ["-i", frame.resolve()]
+            look += "[v];[v][1:v]overlay=0:0"
+        media.ffmpeg(*source, "-filter_complex", f"[0:v]{look},ass=captions.ass:fontsdir='{fonts}'", "-frames:v", frames, "-an", "-c:v", "libx264", "-preset", "veryfast",
                      "-crf", "20", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", part.resolve(), cwd=self.work)
         part.replace(path)
         self.count["shots_new"] += 1
@@ -303,11 +365,9 @@ class Renderer:
     def run(self) -> None:
         shots = read_json(self.folder / "shots.json")["shots"]
         voice, segments, timeline, lines, srt = bytearray(), [], [], [], []
-        place = None
-        for index, shot in enumerate(shots):
+        place, spoken_shots = None, []
+        for shot in shots:
             audio, words, spoken_lines = bytearray(), [], []
-            shot["scene"] = shot["scene"] or (place or "")  # a set stays until the next SCENE
-            new_set, place = place is None or shot["scene"] != place, shot["scene"]
             for line in shot["lines"]:
                 stem, info = self.stem(line)
                 data = media.pcm(stem)
@@ -321,6 +381,12 @@ class Renderer:
             audio += b"\0\0" * int((shot["pause"] + TAIL[self.state["format"]]) * media.RATE)
             frames = -(-(len(audio) // 2) // SAMPLES)
             audio += b"\0\0" * (frames * SAMPLES - len(audio) // 2)  # whole frames, so sound never drifts
+            spoken_shots.append((shot, audio, frames, words, spoken_lines))
+        if self.cfg.get("engine") == "flow":
+            self.flow_clips(shots, {shot["id"]: frames / FPS for shot, _, frames, _, _ in spoken_shots})
+        for index, (shot, audio, frames, words, spoken_lines) in enumerate(spoken_shots):
+            shot["scene"] = shot["scene"] or (place or "")  # a set stays until the next SCENE
+            new_set, place = place is None or shot["scene"] != place, shot["scene"]
             start = len(voice) / 2 / media.RATE
             visual, origin = self.visual(shot)
             if origin.startswith("cartoon"):
@@ -348,7 +414,7 @@ class Renderer:
             "thumbnails": {n: sha256(self.folder / n) for n in self.made},
         }
         save(self.state)
-        qa.run(self.state, {"seconds": total, "lines": lines, "shots": timeline, "reused": self.count})
+        qa.run(self.state, {"seconds": total, "lines": lines, "shots": timeline, "reused": self.count, "titles": [s["on_screen_text"] for s in shots]})
 
     def thumbnails(self, shots: list[dict]) -> None:
         """thumbnail_A and _B for long videos, unless you put your own there."""
@@ -437,8 +503,12 @@ def render(state: dict) -> None:
     script.sync(state)
     invalidate(state, "rendering again")
     print(f"Rendering {state['channel']}/{state['video_id']}")
-    Renderer(state).run()
+    try:
+        Renderer(state).run()
+    finally:
+        flow.write_queue()
     transition(state, "RENDERED", f"{state['render']['seconds']}s")
+    flow.write_queue()
     failed = [c for c in qa.load(state) if c["level"] == "FAIL"]
     print(f"RENDERED {state['channel']}/{state['video_id']}: " + ("; ".join(c["message"] for c in failed) if failed else "QA passed") + ". See preview_report.md")
 
@@ -452,7 +522,10 @@ def main() -> int:
     if not args.pending:
         if not args.video_id:
             parser.error("give CHANNEL VIDEO_ID, or --pending")
-        render(load(args.channel, args.video_id))
+        try:
+            render(load(args.channel, args.video_id))
+        except flow.WaitingForClips as error:
+            print(f"WAITING {args.channel}/{args.video_id}: {error}")
         return 0
     failed = 0
     waiting = all_states("SCRIPTED")
@@ -460,6 +533,8 @@ def main() -> int:
     for state in waiting:
         try:
             render(state)
+        except flow.WaitingForClips as error:
+            print(f"WAITING {state['channel']}/{state['video_id']}: {error}")
         except YtosError as error:  # one bad video must not stop the others
             failed += 1
             print(f"::error::{state['channel']}/{state['video_id']}: {error}")

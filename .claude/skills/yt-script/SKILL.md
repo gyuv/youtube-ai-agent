@@ -95,6 +95,14 @@ Run everything from the repository root.
    - `[VISUAL]` says in a few words what happens, for people reading along.
    - Shorts: 60-100 spoken words. Long: about 150 words a minute, fewer for
      toddlers.
+   **Kidz Ulagam (`"engine": "flow"`) is different:** spoken lines in natural
+   spoken Tamil, Tamil script, 8-13 words each; exactly 6 shots, one line per
+   shot, because every shot is a paid Google Flow clip. `[VISUAL]` is the film
+   direction in English, 40-80 words: who does what with what feeling, the
+   place, the light, one camera move. Start it with the action, name Kittu (the
+   look is added), describe any other character in full with the same words
+   every time. No `[SCENE]`, `[PROP]` or `[ACTION]`. The tone is
+   `film_prompt` in `scripts/script_gen.py`.
 4. **`metadata.json`:**
 
    ```json

@@ -29,51 +29,69 @@
   },
   "channels": {
     "kidzulagum": {
-      "name": "Kidzulagum",
-      "youtube_channel_id": null,
+      "name": "Kidz Ulagam",
+      "youtube_channel_id": "UCAAxfN0r8DVcJn-sgqFi7Bw",
       "refresh_token_env": "YT_REFRESH_TOKEN_KIDZULAGUM",
-      "language": "en",
+      "language": "ta",
       "made_for_kids": true,
       "category_id": "27",
-      "default_format": "long",
+      "default_format": "short",
       "publish_time": "06:30",
       "ctr_threshold_pct": 4.0,
-      "niche": "2.5D animated early learning for toddlers and preschoolers (ages 2-5)",
-      "tone": "Slow, warm, cheerful, interactive. Ask, pause, repeat. No scary, sad or unsafe content; no brands; no real people.",
-      "hosts": "Milo, a fluffy white Persian cat with big round blue eyes and a small red bow tie; Coco, a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow",
-      "looks": {
-        "milo": "a fluffy white Persian cat with round blue eyes and a small red bow tie",
-        "coco": "a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow"
+      "engine": "flow",
+      "niche": "Tamil 3D animated stories, rhymes and learning for children aged 2 to 6",
+      "tone": "Warm, playful spoken Tamil, the way an aunt tells a story: short sentences, sounds, questions to the child. No scary, sad or unsafe content; no brands; no real people.",
+      "hosts": "Kittu (கிட்டு), a cheerful baby squirrel who tells the stories and joins in",
+      "characters": [
+        {
+          "name": "Kittu",
+          "also": [
+            "கிட்டு"
+          ],
+          "look": "a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button"
+        }
+      ],
+      "film_style": "High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement",
+      "caption_font": "Coiny",
+      "caption_color": "#FFB703",
+      "caption_words": 2,
+      "frame": {
+        "color": "#FFB703",
+        "label": "Kidz Ulagam",
+        "logo": "assets/brand/kidzulagum.webp"
       },
-      "visual_style": "2.5D animated kids cartoon, ultra-cute, oversized expressive eyes, bright vibrant primary colors, soft studio lighting, clean background",
-      "caption_color": "#FFD93D",
       "voices": {
-        "milo": {
-          "voice": "en-US-AnaNeural",
-          "rate": "-10%",
-          "pitch": "-4Hz"
-        },
-        "coco": {
-          "voice": "en-US-AnaNeural",
-          "rate": "-8%",
-          "pitch": "+12Hz"
+        "kittu": {
+          "voice": "ta-IN-PallaviNeural",
+          "rate": "+0%",
+          "pitch": "+14Hz"
         },
         "narrator": {
-          "voice": "en-US-AriaNeural",
-          "rate": "-10%",
-          "pitch": "+0Hz"
+          "voice": "ta-IN-PallaviNeural",
+          "rate": "-4%",
+          "pitch": "+2Hz"
         }
       },
       "music_dir": "kidzulagum/music",
-      "topics_file": "kidzulagum/topics.txt",
-      "topics": [],
-      "cast": [
-        "milo",
-        "coco"
-      ],
       "music_mood": "playful",
-      "set_style": "Cheerful preschool cartoon background art, soft painterly 3D look, rounded shapes, bright happy colors, soft light",
-      "set_default": "sunny green meadow with rounded trees and a little playhouse"
+      "topics_file": null,
+      "topics": [
+        "The monkey and the crocodile (Panchatantra)",
+        "The clever rabbit and the lion at the well (Panchatantra)",
+        "The ant and the dove who saved each other",
+        "Two goats on a narrow bridge",
+        "The elephant and the tiny ants",
+        "Colours in Kittu's garden: red, yellow, green, blue",
+        "Vehicle sounds: bus, train, auto, bicycle",
+        "The goose that laid golden eggs",
+        "Kittu learns to share his mangoes",
+        "Farm animals and their sounds",
+        "The fox and the sour grapes",
+        "Washing hands with Kittu",
+        "Shapes around the village: circle, square, triangle",
+        "The boy who cried tiger",
+        "The peacock and the crow: everyone is special"
+      ]
     },
     "juu-muu": {
       "name": "Juu-Muu",
@@ -132,7 +150,8 @@
       ],
       "music_mood": "cosy",
       "set_style": "Cozy animated movie background art, soft painterly 3D look, rounded shapes, warm inviting light",
-      "set_default": "cozy living room with a sofa, a lamp and plants"
+      "set_default": "cozy living room with a sofa, a lamp and plants",
+      "engine": "cartoon"
     }
   }
 }

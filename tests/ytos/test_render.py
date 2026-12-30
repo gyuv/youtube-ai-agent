@@ -76,7 +76,7 @@ def test_images_describe_the_hosts_instead_of_naming_them(repo):
     prompt = render.image_prompt("Juu and Muu share a sofa", channel("juu-muu"))
     assert "Juu" not in prompt and "Muu" not in prompt
     assert "panda bear" in prompt and "white rabbit" in prompt and "no people" in prompt
-    assert "Shih Tzu" in render.image_prompt("A red ball", channel("kidzulagum"))
+    assert "squirrel" in render.image_prompt("A red ball", channel("kidzulagum"))
 
 
 def frames(scene, *times):
