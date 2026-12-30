@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "channel": "juu-muu",
+  "video_id": "20261230-juu-and-muu-fight-over-the-blanket-at-3-am",
+  "format": "short",
+  "shots": [
+    {
+      "id": "S01",
+      "section": "Hook",
+      "visual": "juu and muu tugging a tiny blanket",
+      "on_screen_text": "FREEZING!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "🛌",
+          "word": "bed"
+        }
+      ],
+      "actions": {
+        "muu": "gasp",
+        "juu": "shake"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S01-L01",
+          "speaker": "muu",
+          "text": "Hey! Stop stealing the blanket right now!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 2.8
+    },
+    {
+      "id": "S02",
+      "section": "Escalation",
+      "visual": "juu wrapped completely like a burrito",
+      "on_screen_text": "MINE!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "🌯",
+          "word": "burrito"
+        }
+      ],
+      "actions": {
+        "juu": "spin",
+        "muu": "point"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S02-L01",
+          "speaker": "juu",
+          "text": "Panda body heat is serious survival science."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 2.8
+    },
+    {
+      "id": "S03",
+      "section": "Escalation",
+      "visual": "muu pulls the corner with angry ears",
+      "on_screen_text": "COLD!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "❄️",
+          "word": "cold"
+        }
+      ],
+      "actions": {
+        "muu": "jump",
+        "juu": "sad"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S03-L01",
+          "speaker": "muu",
+          "text": "My rabbit ears are turning into icicles!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 2.8
+    },
+    {
+      "id": "S04",
+      "section": "Escalation",
+      "visual": "they spin in a tug-of-war spiral",
+      "on_screen_text": "YANK!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "🌀",
+          "word": "spin"
+        }
+      ],
+      "actions": {
+        "juu": "shake",
+        "muu": "spin"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S04-L01",
+          "speaker": "juu",
+          "text": "Stop spinning me like a warm cotton top!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 3.2
+    },
+    {
+      "id": "S05",
+      "section": "Climax",
+      "visual": "the blanket rips right down the middle",
+      "on_screen_text": "RIP!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "✂️",
+          "word": "rip"
+        }
+      ],
+      "actions": {
+        "muu": "gasp",
+        "juu": "gasp"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S05-L01",
+          "speaker": "muu",
+          "text": "Look what you did with your heavy tugging!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 3.2
+    },
+    {
+      "id": "S06",
+      "section": "Twist",
+      "visual": "muu holds her tiny half of the blanket",
+      "on_screen_text": "TINY!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "🐇",
+          "word": "rabbit"
+        }
+      ],
+      "actions": {
+        "muu": "sad",
+        "juu": "nod"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S06-L01",
+          "speaker": "muu",
+          "text": "This square only covers one single bunny foot."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 3.2
+    },
+    {
+      "id": "S07",
+      "section": "Payoff",
+      "visual": "juu covers both with his giant hoodie",
+      "on_screen_text": "COZY!",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "🧥",
+          "word": "hoodie"
+        }
+      ],
+      "actions": {
+        "juu": "laugh",
+        "muu": "clap"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S07-L01",
+          "speaker": "juu",
+          "text": "Good thing my grey hoodie fits us both."
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 3.2
+    },
+    {
+      "id": "S08",
+      "section": "Ask",
+      "visual": "muu and juu smiling side by side",
+      "on_screen_text": "SUBSCRIBE",
+      "scene": "dark bedroom with a rumpled bed",
+      "props": [
+        {
+          "emoji": "❤️",
+          "word": "love"
+        }
+      ],
+      "actions": {
+        "muu": "wave",
+        "juu": "wave"
+      },
+      "pause": 0.0,
+      "lines": [
+        {
+          "id": "S08-L01",
+          "speaker": "muu",
+          "text": "Subscribe for more cozy blanket wars daily!"
+        }
+      ],
+      "source": {
+        "type": "auto"
+      },
+      "est_seconds": 2.8
+    }
+  ]
+}
