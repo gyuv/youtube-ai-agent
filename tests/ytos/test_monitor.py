@@ -139,11 +139,12 @@ def test_reach_rates_as_fraction_or_percent():
 def test_cloud_script(repo, monkeypatch):
     details = {"title_variants": ["A", "B", "C"], "description": "Blankets.", "tags": ["x"], "hashtags": ["#couple"], "pinned_comment": "?",
                "thumbnail": {"A": "a", "A_text": "MINE", "B": "b", "B_text": "NO", "palette": ["#FFFFFF", "#000000", "#FF0000"]}}
-    shots = {"shots": [{"section": "Hook", "visual": "Juu [sleeps]", "text": "", "say": ["Juu: Mine\nnow." + " no" * 12, "Narration: The end."]}] * 4}
+    shots = {"shots": [{"section": "Hook", "visual": "Juu [sleeps]", "text": "", "scene": "bedroom", "props": [["\U0001F355", "pizza"], ["x", "bad"]], "actions": {"Juu": "laugh", "bob": "fly"}, "say": ["Juu: Mine\nnow." + " no" * 12, "Narration: The end."]}] * 4}
     monkeypatch.setattr(llm, "ask_json", lambda prompt, check, attempts: check(json.loads(json.dumps(details if "title_variants" in prompt else shots))))
     state = script_gen.generate("juu-muu")
     assert state["status"] == "SCRIPTED" and state["topic"].startswith("Juu and Muu fight")
     text = (folder_of(state) / "script.md").read_text()
+    assert "[SCENE: bedroom]" in text and "[PROP: \U0001F355 pizza]" in text and "[ACTION: juu laugh]" in text
     assert "## S04 | Hook" in text and "narrator: The end." in text
     cfg = monitor.channel("juu-muu")
     assert script_gen.next_topic(cfg) != state["topic"]

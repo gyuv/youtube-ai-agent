@@ -2,7 +2,7 @@ name: YT pipeline tests
 
 on:
   pull_request:
-    paths: ["scripts/**", "tests/ytos/**", "config/channels.json", "memory/lessons.json", ".github/workflows/yt-*.yml"]
+    paths: ["scripts/**", "tests/ytos/**", "config/channels.json", "assets/fonts/**", "memory/lessons.json", ".github/workflows/yt-*.yml"]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
           cache: pip
           cache-dependency-path: scripts/requirements-ytos.txt
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 fonts-dejavu-core
           pip install -q -r scripts/requirements-ytos.txt pytest
       - run: python -m pytest -q tests/ytos
       # The real free voice service, which the tests replace with tones.

@@ -42,6 +42,13 @@ publicly every day with no approval. Adding it switches that on.
 New Google Cloud projects have their uploads locked private until YouTube audits them:
 [youtube-api-audit.md](../cloud/docs/youtube-api-audit.md).
 
+## The cartoon
+
+`scripts/ytos/cartoon.py` draws Milo, Coco, Juu and Muu frame by frame: they blink, move their mouths to the real
+voice, look at each other and act out `[ACTION]` cues, and the camera reframes on every line. Image models only make
+empty backgrounds (Cloudflare; without a key, a drawn landscape or room). Objects are Microsoft Fluent 3D emoji
+(MIT), the caption font is Lilita One (OFL), and music and sound effects are synthesised in `sound.py`.
+
 ## Files
 
 ```

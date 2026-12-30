@@ -1,8 +1,8 @@
 ---
 name: yt-run
 description: >-
-  Renders a scripted pipeline video (kidzulagum, juu-muu) with free Edge-TTS
-  voices, AI images or your own clips, captions and FFmpeg, then checks it
+  Renders a scripted pipeline video (kidzulagum, juu-muu) as a cartoon with
+  free Edge-TTS voices, animated hosts or your own clips, captions and FFmpeg, then checks it
   and takes it to review. After a script edit it remakes only the changed
   line and shot. Use for "render this", "run the pipeline", "change line 3
   and re-render", "show me the preview", "approve this video".
@@ -34,7 +34,7 @@ Edit `script.md` and render again. Unchanged voice lines, images and shots
 are reused, so only the edited line and its shot are made. Any change
 withdraws an approval.
 
-## Use real clips instead of AI images
+## Use real clips instead of the cartoon
 
 - Put `assets/S03.mp4` (or `.jpg`) in the video's folder: it wins over
   everything. This is the way in for **Google Flow** clips.

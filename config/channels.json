@@ -9,8 +9,22 @@
     "outlier_multiple": 3.0,
     "underperformer_multiple": 0.5,
     "formats": {
-      "short": { "width": 1080, "height": 1920, "min_seconds": 12, "max_seconds": 60, "pattern_interrupt_seconds": 5, "caption_words": 3 },
-      "long": { "width": 1920, "height": 1080, "min_seconds": 60, "max_seconds": 900, "pattern_interrupt_seconds": 60, "caption_words": 6 }
+      "short": {
+        "width": 1080,
+        "height": 1920,
+        "min_seconds": 12,
+        "max_seconds": 60,
+        "pattern_interrupt_seconds": 5,
+        "caption_words": 3
+      },
+      "long": {
+        "width": 1920,
+        "height": 1080,
+        "min_seconds": 60,
+        "max_seconds": 900,
+        "pattern_interrupt_seconds": 60,
+        "caption_words": 6
+      }
     }
   },
   "channels": {
@@ -34,13 +48,32 @@
       "visual_style": "2.5D animated kids cartoon, ultra-cute, oversized expressive eyes, bright vibrant primary colors, soft studio lighting, clean background",
       "caption_color": "#FFD93D",
       "voices": {
-        "milo": { "voice": "en-US-AnaNeural", "rate": "-10%", "pitch": "-4Hz" },
-        "coco": { "voice": "en-US-AnaNeural", "rate": "-8%", "pitch": "+12Hz" },
-        "narrator": { "voice": "en-US-AriaNeural", "rate": "-10%", "pitch": "+0Hz" }
+        "milo": {
+          "voice": "en-US-AnaNeural",
+          "rate": "-10%",
+          "pitch": "-4Hz"
+        },
+        "coco": {
+          "voice": "en-US-AnaNeural",
+          "rate": "-8%",
+          "pitch": "+12Hz"
+        },
+        "narrator": {
+          "voice": "en-US-AriaNeural",
+          "rate": "-10%",
+          "pitch": "+0Hz"
+        }
       },
       "music_dir": "kidzulagum/music",
       "topics_file": "kidzulagum/topics.txt",
-      "topics": []
+      "topics": [],
+      "cast": [
+        "milo",
+        "coco"
+      ],
+      "music_mood": "playful",
+      "set_style": "Cheerful preschool cartoon background art, soft painterly 3D look, rounded shapes, bright happy colors, soft light",
+      "set_default": "sunny green meadow with rounded trees and a little playhouse"
     },
     "juu-muu": {
       "name": "Juu-Muu",
@@ -55,7 +88,7 @@
       "niche": "Cute, funny, relatable slice-of-life animated Shorts starring Juu (panda boyfriend) and Muu (rabbit girlfriend)",
       "tone": "Wholesome relationship comedy: one relatable moment, 4-6 punchy lines, a punchline at the end.",
       "auto_make": false,
-      "hosts": "Juu, a grown-up cartoon panda in a dark grey hoodie and long trousers; Muu, a grown-up cartoon white rabbit in a pastel pink sweater and long trousers",
+      "hosts": "Juu, a laid-back grown-up panda in a grey hoodie; Muu, an energetic grown-up white rabbit in a pink sweater",
       "looks": {
         "juu": "a grown-up cartoon panda bear with a furry panda face, wearing a dark grey hoodie and long trousers",
         "muu": "a grown-up cartoon white rabbit with a furry rabbit face and long ears, wearing a pastel pink sweater and long trousers"
@@ -63,9 +96,21 @@
       "visual_style": "3D animated movie still, talking animals only, no people, no human faces, vibrant, cozy, cinematic soft lighting, highly expressive animal faces",
       "caption_color": "#FF8FC7",
       "voices": {
-        "juu": { "voice": "en-US-GuyNeural", "rate": "+4%", "pitch": "-2Hz" },
-        "muu": { "voice": "en-US-JennyNeural", "rate": "+8%", "pitch": "+8Hz" },
-        "narrator": { "voice": "en-US-AriaNeural", "rate": "+5%", "pitch": "+0Hz" }
+        "juu": {
+          "voice": "en-US-GuyNeural",
+          "rate": "+4%",
+          "pitch": "-2Hz"
+        },
+        "muu": {
+          "voice": "en-US-JennyNeural",
+          "rate": "+8%",
+          "pitch": "+8Hz"
+        },
+        "narrator": {
+          "voice": "en-US-AriaNeural",
+          "rate": "+5%",
+          "pitch": "+0Hz"
+        }
       },
       "music_dir": null,
       "topics_file": null,
@@ -80,7 +125,14 @@
         "Muu reorganises Juu's gaming setup",
         "Rainy day indoors with nothing to do",
         "Juu tries to take the perfect photo of Muu"
-      ]
+      ],
+      "cast": [
+        "juu",
+        "muu"
+      ],
+      "music_mood": "cosy",
+      "set_style": "Cozy animated movie background art, soft painterly 3D look, rounded shapes, warm inviting light",
+      "set_default": "cozy living room with a sofa, a lamp and plants"
     }
   }
 }

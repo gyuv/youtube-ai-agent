@@ -64,6 +64,10 @@ def run(state: dict, info: dict) -> list[dict]:
     if fake:
         add(False, "placeholder_visual", f"no image could be made for {', '.join(fake)}: render again, or add assets/{fake[0]}.jpg")
 
+    plain = [s["id"] for s in info["shots"] if s["visual"] == "cartoon, drawn set"]
+    if plain:
+        add(False, "drawn_set", f"simple built-in background on {', '.join(plain)}: the picture service gave none", "WARN")
+
     write_json(folder / "qa.json", {"final_sha256": sha256(final), "checked_at": iso(), "checks": checks})
     shown = checks + preflight(state)
     icon = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}

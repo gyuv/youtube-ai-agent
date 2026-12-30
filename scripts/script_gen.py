@@ -25,33 +25,40 @@ QUEUE = 2  # videos waiting per channel before --fill stops making more
 def prompt_for(cfg: dict, topic: str, fmt_name: str) -> str:
     """The script. Titles and the thumbnail are a second, separate request: small free models
     lose the thread in one long reply."""
-    fmt = cfg["formats"][fmt_name]
     short = fmt_name == "short"
-    who = list(cfg["voices"])
+    hosts = cfg["cast"]
     rules = "\n".join(f"- {r}" for r in lessons_engine.active_rules(cfg["key"]) + lessons_engine.hints(cfg["key"])) or "- none yet"
     size = ("8 to 10 shots, 70 to 100 spoken words in all. Each shot has one line of 7 to 12 words" if short
             else "18 to 22 shots, 240 to 320 spoken words in all. Each shot has 2 lines of 5 to 10 words. Use 4 to 6 section names")
-    return f"""Write a YouTube {'Short' if short else 'video'} for the channel "{cfg['name']}".
+    story = ("One situation that gets worse and worse, then a twist in the last two lines. Each line reacts to the one before it. Jokes come from who they are, not from puns."
+             if not cfg["made_for_kids"] else
+             "A small story with a problem (something is lost, mixed up, stuck or a surprise), three tries, and a happy ending. The lesson solves the problem. "
+             "Talk to the child: ask, leave the answer for the next line, cheer. One short chant may come back; no other sentence is ever repeated or reworded.")
+    return f"""Write a cartoon {'YouTube Short' if short else 'YouTube video'} for the channel "{cfg['name']}".
 Niche: {cfg['niche']}
 Tone: {cfg['tone']}
-Characters (never change them): {cfg['hosts']}
+Hosts (always both on screen): {cfg['hosts']}
 Topic: {topic}
 
+Story: {story}
 Rules:
-- {size}.
-- The first shot is the hook: at most 15 spoken words, straight into the moment. No greeting.
-- Something new on screen every {fmt['pattern_interrupt_seconds']} seconds: new angle, action or place.
+- {size}. Both hosts speak.
+- The first line is the hook: at most 12 words, in the middle of the trouble. No greeting, no "today we learn".
 - End on the payoff, then one short ask.
-- "visual" is one concrete frame: who, doing what, where. No lettering in it.
 - Never invent statistics, results or real people.
+How it is animated (the hosts are drawn already; you direct them):
+- "scene": the place only, no characters in it. 2 to 4 different places in the whole video; repeat the exact same words while it stays the same.
+- "props": objects that pop up when their word is spoken, as [emoji, word]. The word must be in that shot's line. Real things you can see. 0 to 4 per shot, in most shots.
+- "actions": what a host does, one of: {', '.join(script.ACTIONS)}. Match the feeling of the line.
+- "text": at most 3 words on screen, only for a word worth reading. Usually empty.
 Lessons from this channel's own past videos (follow every one):
 {rules}
 
-Reply with JSON only. "say" lines start with the speaker, one of: {', '.join(who)}.
+Reply with JSON only. "say" lines start with the speaker, one of: {', '.join(cfg['voices'])}.
 The shape, with two shots of a different story:
 {{"shots": [
- {{"section": "Hook", "visual": "{who[0]} stares at an empty cookie jar in a sunny kitchen", "text": "GONE?!", "say": ["{who[0]}: Who ate the very last cookie while I was sleeping?"]}},
- {{"section": "Clue", "visual": "Close-up of {who[1]} hiding crumbs behind their back", "text": "", "say": ["{who[1]}: Cookie? What cookie? I have never seen a cookie."]}}
+ {{"section": "Hook", "visual": "{hosts[0]} finds an empty cookie jar", "scene": "sunny kitchen with a round table", "text": "GONE?!", "props": [["🍪", "cookie"]], "actions": {{"{hosts[0]}": "gasp"}}, "say": ["{hosts[0]}: Who ate my very last cookie?"]}},
+ {{"section": "Clue", "visual": "{hosts[1]} hides behind paws", "scene": "sunny kitchen with a round table", "text": "", "props": [], "actions": {{"{hosts[1]}": "hide"}}, "say": ["{hosts[1]}: Cookie? What cookie? These are not crumbs."]}}
 ]}}"""
 
 
@@ -108,6 +115,15 @@ def script_text(data: dict, topic: str, cfg: dict, least: int = 0, fewest: int =
     for i, shot in enumerate(shots, 1):
         out.append(f"## S{i:02d} | {one_line(shot.get('section'), 60).replace('|', '/') or 'Scene'}")
         out.append(f"[VISUAL: {one_line(shot.get('visual'))}]")
+        if one_line(shot.get("scene")):
+            out.append(f"[SCENE: {one_line(shot['scene'], 160)}]")
+        props = [(one_line(p[0], 12), one_line(p[1], 30).replace(",", "")) for p in shot.get("props") or [] if isinstance(p, list) and len(p) == 2 and str(p[0]).strip() and not str(p[0]).isascii()]
+        if props:
+            out.append("[PROP: " + ", ".join(f"{e.replace(' ', '')} {w}" for e, w in props[:4]) + "]")
+        doing = shot.get("actions")
+        acts = [f"{str(k).lower()} {str(v).lower()}" for k, v in doing.items() if str(k).lower() in cfg["cast"] and str(v).lower() in script.ACTIONS] if isinstance(doing, dict) else []
+        if acts:
+            out.append(f"[ACTION: {', '.join(acts)}]")
         if one_line(shot.get("text")):
             out.append(f"[TEXT: {one_line(shot['text'], 60)}]")
         say = shot.get("say")
@@ -134,6 +150,7 @@ def extras(data: dict, topic: str) -> dict[str, object]:
         "tags": [one_line(t, 30) for t in data.get("tags") or [] if one_line(t)][:15],
         "hashtags": [re.sub(r"\W", "", str(t)) for t in data.get("hashtags") or [] if re.sub(r"\W", "", str(t))][:3],
         "pinned_comment": one_line(data.get("pinned_comment")),
+        "thumbnail_text": [one_line((data.get("thumbnail") or {}).get(k), 28) for k in ("A_text", "B_text")] if isinstance(data.get("thumbnail"), dict) else [],
     }
     problems = preflight_check.metadata_problems(meta)
     if problems:
@@ -154,7 +171,7 @@ def extras(data: dict, topic: str) -> dict[str, object]:
 **Text rules:** 4 words at most, heavy sans-serif with a dark outline, readable at 120 px wide, clear of the
 bottom-right corner (YouTube puts the length there), and never the same words as the title.
 
-Save as `thumbnail_A.jpg` and `thumbnail_B.jpg` here: 1280x720, under 2 MB. B is used if A's click rate is low.
+Long videos get both drawn automatically. To use your own, save `thumbnail_A.jpg` and `thumbnail_B.jpg` here: 1280x720, under 2 MB. B is used if A's click rate is low.
 """
     return {"metadata.json": meta, "thumbnail_brief.md": brief}
 

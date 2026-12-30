@@ -5,8 +5,8 @@
   python scripts/render.py --pending                         every SCRIPTED video, and any still missing an image
 
 Everything is cached by content, so after editing one line of script.md only that voice line and
-that shot are made again. Visual per shot: assets/{shot}.mp4|jpg if you put one there (Google Flow,
-OpenShorts, your own), else the shot's "source" in shots.json, else an AI image from the cue.
+that shot are made again. Each shot is a cartoon of the channel's hosts (ytos/cartoon.py), unless you put
+assets/{shot}.mp4|jpg there (Google Flow, OpenShorts, your own) or set its "source" in shots.json.
 """
 from __future__ import annotations
 
@@ -19,11 +19,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ytos import media, qa, script
+from ytos import media, qa, script, sound
 from ytos.core import YtosError, channel, cli, iso, key_of, read_json, root, sha256, write_json, write_text
 from ytos.state import all_states, folder_of, invalidate, is_at_least, load, save, transition
 
-VERSION = 1  # bump to throw away cached segments after changing how they look
+VERSION = 2  # bump to throw away cached segments after changing how they look
 FPS = 30
 SAMPLES = media.RATE // FPS
 LINE_GAP = 0.15
@@ -61,14 +61,14 @@ def ass_file(words: list[dict], title: str, seconds: float, fmt: dict, color: st
     w, h = fmt["width"], fmt["height"]
     unit = min(w, h)
     bgr = f"&H00{color[5:7]}{color[3:5]}{color[1:3]}"
-    font = os.environ.get("YTOS_FONT", "DejaVu Sans")
+    font = os.environ.get("YTOS_FONT", "Lilita One")
     margin = int(h * (0.24 if h > w else 0.07))  # Shorts: above the title and buttons
-    style = f"{font},{{size}},&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,{unit // 180},2,{{align}},{unit // 12},{unit // 12},{{margin}},1"
+    style = f"{font},{{size}},&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,{unit // 130},3,{{align}},{unit // 12},{unit // 12},{{margin}},1"
     head = "\n".join([
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 0", "", "[V4+ Styles]",
         "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding",
-        "Style: Cap," + style.format(size=unit // 14, align=2, margin=margin),
-        "Style: Title," + style.format(size=unit // 12, align=8, margin=int(h * (0.16 if h > w else 0.08))),
+        "Style: Cap," + style.format(size=unit // 12, align=2, margin=margin),
+        "Style: Title," + style.format(size=unit // 9, align=8, margin=int(h * (0.16 if h > w else 0.08))),
         "", "[Events]", "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text", ""])
     events = []
     if title:
@@ -78,7 +78,7 @@ def ass_file(words: list[dict], title: str, seconds: float, fmt: dict, color: st
         limit = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else seconds
         for j, word in enumerate(chunk):  # one event per word: the spoken word is coloured
             end = chunk[j + 1]["start"] if j + 1 < len(chunk) else min(word["end"] + 0.4, limit)
-            text = " ".join(f"{{\\c{bgr}&}}{ass_text(x['text'])}{{\\c&HFFFFFF&}}" if k == j else ass_text(x["text"]) for k, x in enumerate(chunk))
+            text = " ".join(f"{{\\c{bgr}&\\fscx112\\fscy112}}{ass_text(x['text'])}{{\\c&HFFFFFF&\\fscx100\\fscy100}}" if k == j else ass_text(x["text"]) for k, x in enumerate(chunk))
             if end > word["start"]:
                 events.append(f"Dialogue: 0,{ass_time(word['start'])},{ass_time(end)},Cap,,0,0,0,,{text}")
     return head + "\n".join(events) + "\n"
@@ -90,6 +90,30 @@ def punctuated(line: dict, words: list[dict]) -> list[dict]:
     return [{**w, "text": t} for w, t in zip(words, shown)] if len(shown) == len(words) else words
 
 
+def set_prompt(scene: str, cfg: dict) -> str:
+    """Scenery only: the characters are drawn by us, never by an image model."""
+    for name in cfg["voices"]:
+        scene = re.sub(rf"\b{name}\b('s)?", "", scene, flags=re.I)
+    return f"{cfg['set_style']}. Empty background scenery, wide shot, open floor in front, nobody there, no people, no animals, no characters, no text: {scene.strip()}"
+
+
+def indoors(scene: str) -> bool:
+    return bool(re.search(r"room|kitchen|sofa|couch|\bbed|house|home|indoor|shop|store|mall|class|office|hall", scene, re.I))
+
+
+def prop_times(props: list[dict], words: list[dict], seconds: float) -> list[float]:
+    """When each prop's word is spoken; the rest are spread over the shot."""
+    plain = lambda t: re.sub(r"[^\w]", "", t.lower())  # noqa: E731
+    out, used = [], set()
+    for i, prop in enumerate(props):
+        want = [plain(w) for w in prop["word"].split() if plain(w)]
+        hit = next((k for k, w in enumerate(words) if want and k not in used and plain(w["text"]).startswith(want[-1][:max(3, len(want[-1]) - 1)])), None)
+        if hit is not None:
+            used.add(hit)
+        out.append(words[hit]["start"] if hit is not None else 0.35 + (seconds * 0.55) * i / max(len(props), 1))
+    return out
+
+
 def image_prompt(visual: str, cfg: dict) -> str:
     """Image models don't know the hosts' names and draw people instead, so say what each one is."""
     named = False
@@ -98,6 +122,10 @@ def image_prompt(visual: str, cfg: dict) -> str:
         named = named or count > 0
     cast = "" if named else f" Characters: {'; '.join(cfg['looks'].values())}."
     return f"{cfg['visual_style']}. {visual}.{cast} No text"
+
+
+def cartoon_file() -> str:
+    return str(Path(script.__file__).with_name("cartoon.py"))
 
 
 class Renderer:
@@ -142,8 +170,10 @@ class Renderer:
             return path, "file"
         if kind == "pinterest":
             return self.pinterest(shot, source), "pinterest"
-        if kind != "auto":
-            raise YtosError(f"{shot['id']}: unknown source type {kind!r} (auto, file or pinterest)")
+        if kind not in ("auto", "still"):
+            raise YtosError(f"{shot['id']}: unknown source type {kind!r} (auto, still, file or pinterest)")
+        if kind == "auto" and self.cfg.get("cast"):
+            return self.backdrop(shot)
         prompt = image_prompt(shot["visual"], self.cfg)
         seed = int(shot.get("seed") or int(key_of(self.state["channel"], self.state["video_id"]), 16) % 2**31)
         path = self.work / "visuals" / f"{key_of(prompt, seed, self.fmt['width'], self.fmt['height'])}.jpg"
@@ -154,6 +184,65 @@ class Renderer:
         origin = media.make_image(prompt, self.fmt["width"], self.fmt["height"], seed, path)
         write_json(note, {"from": origin})
         return path, origin
+
+    def backdrop(self, shot: dict) -> tuple[Path | None, str]:
+        """The set for a cartoon shot. None means the built-in drawn landscape."""
+        prompt = set_prompt(shot["scene"] or self.cfg["set_default"], self.cfg)
+        seed = int(key_of(self.state["channel"], shot["scene"]), 16) % 2**31
+        path = self.work / "visuals" / f"{key_of(prompt, seed, self.fmt['width'], self.fmt['height'])}.jpg"
+        note = path.with_suffix(".json")
+        if not (self.cached(path, note) and read_json(note)["from"] != "placeholder"):
+            print(f"  set {shot['id']}: {shot['scene'] or self.cfg['set_default']}")
+            write_json(note, {"from": media.make_image(prompt, self.fmt["width"], self.fmt["height"], seed, path, clean=True)})
+        origin = read_json(note)["from"]
+        return (None, "cartoon, drawn set") if origin == "placeholder" else (path, f"cartoon, {origin} set")
+
+    def cartoon(self, index: int, shot: dict, backdrop: Path | None, frames: int, words: list[dict], lines: list[dict], new_set: bool, last: bool) -> tuple[Path, list[tuple[float, str]]]:
+        """Animate the hosts. Returns the segment and when its sound effects play."""
+        w, h, seconds = self.fmt["width"], self.fmt["height"], frames / FPS
+        captions = ass_file(words, shot["on_screen_text"], seconds, self.fmt, self.cfg["caption_color"])
+        art = [(p, media.emoji_art(p["emoji"], self.work / "visuals")) for p in shot["props"]]
+        art = [(p, file) for p, file in art if file]
+        self.used |= {file for _, file in art}
+        times = prop_times([p for p, _ in art], words, seconds)
+        engine = [sha256(root_file) for root_file in (Path(cartoon_file()), Path(sound.__file__))]
+        path = self.work / "segments" / f"{key_of(VERSION, engine, backdrop and sha256(backdrop), captions, frames, w, h, index, lines, [p['emoji'] for p, _ in art], times, shot['actions'], new_set, last, self.cfg['cast'])}.mp4"
+        hits = [(0.0, "whoosh")] * new_set + [(t, "pop") for t in times] + [(0.5, "sparkle")] * last
+        hits += [(lines[0]["start"] if lines else 0.3, "boing")] * any(a in ("jump", "gasp", "spin") for a in shot["actions"].values())
+        if self.cached(path):
+            self.count["shots_cached"] += 1
+            return path, hits
+        print(f"  shot {shot['id']}: {seconds:.1f}s of animation")
+        import numpy as np
+        import skia
+
+        from ytos import cartoon
+
+        props = [skia.Image.open(str(file)) for _, file in art]
+        scene = cartoon.Scene(w, h, FPS, seconds, self.cfg["cast"], lines, backdrop=skia.Image.open(str(backdrop)) if backdrop else None, props=props,
+                              prop_times=times, actions=shot["actions"], index=index, new_set=new_set, party=last, accent=self.cfg["caption_color"], indoors=indoors(shot["scene"] or self.cfg["set_default"]))
+        write_text(self.work / f"captions-{index}.ass", captions)
+        part = path.with_suffix(".part.mp4")
+        fonts = str(root() / "assets" / "fonts").replace("\\", "/").replace(":", "\\:")
+        command = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-vf", f"ass=captions-{index}.ass:fontsdir='{fonts}',format=yuv420p",
+                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-video_track_timescale", "15360", str(part.resolve())]
+        pixels = np.zeros((h, w, 4), np.uint8)
+        canvas = skia.Surface(pixels, colorType=skia.kRGBA_8888_ColorType).getCanvas()
+        with (self.work / "ffmpeg.log").open("w+") as log:
+            encoder = subprocess.Popen(command, cwd=self.work, stdin=subprocess.PIPE, stderr=log)
+            try:
+                for frame in range(frames):
+                    scene.draw(canvas, frame / FPS)
+                    encoder.stdin.write(pixels.data)
+                encoder.stdin.close()
+            except BrokenPipeError:
+                pass
+            if encoder.wait():
+                log.seek(0)
+                raise YtosError(f"ffmpeg failed on {shot['id']}: {log.read()[-400:]}")
+        part.replace(path)
+        self.count["shots_new"] += 1
+        return path, hits
 
     def pinterest(self, shot: dict, source: dict) -> Path:
         if source.get("rights_confirmed") is not True:
@@ -196,7 +285,8 @@ class Renderer:
             source = ["-stream_loop", "-1", "-i", visual.resolve()]
             fit = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS}"
         part = path.with_suffix(".part.mp4")
-        media.ffmpeg(*source, "-vf", f"{fit},setsar=1,ass=captions.ass", "-frames:v", frames, "-an", "-c:v", "libx264", "-preset", "veryfast",
+        fonts = str(root() / "assets" / "fonts").replace("\\", "/").replace(":", "\\:")
+        media.ffmpeg(*source, "-vf", f"{fit},setsar=1,ass=captions.ass:fontsdir='{fonts}'", "-frames:v", frames, "-an", "-c:v", "libx264", "-preset", "veryfast",
                      "-crf", "20", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", part.resolve(), cwd=self.work)
         part.replace(path)
         self.count["shots_new"] += 1
@@ -213,8 +303,11 @@ class Renderer:
     def run(self) -> None:
         shots = read_json(self.folder / "shots.json")["shots"]
         voice, segments, timeline, lines, srt = bytearray(), [], [], [], []
+        place = None
         for index, shot in enumerate(shots):
-            audio, words = bytearray(), []
+            audio, words, spoken_lines = bytearray(), [], []
+            shot["scene"] = shot["scene"] or (place or "")  # a set stays until the next SCENE
+            new_set, place = place is None or shot["scene"] != place, shot["scene"]
             for line in shot["lines"]:
                 stem, info = self.stem(line)
                 data = media.pcm(stem)
@@ -223,13 +316,19 @@ class Renderer:
                 spoken = punctuated(line, info["words"] or media.estimate_words(line["text"], seconds))
                 lines.append({"id": line["id"], "text": line["text"], "words": spoken, "seconds": seconds, "engine": info["engine"], "estimated": estimated})
                 words += [{**x, "start": x["start"] + at, "end": x["end"] + at} for x in spoken]
+                spoken_lines.append({"speaker": line["speaker"], "start": round(at, 3), "seconds": round(seconds, 3), "mouth": sound.mouth(data, FPS)})
                 audio += data + b"\0\0" * int(LINE_GAP * media.RATE)
             audio += b"\0\0" * int((shot["pause"] + TAIL[self.state["format"]]) * media.RATE)
             frames = -(-(len(audio) // 2) // SAMPLES)
             audio += b"\0\0" * (frames * SAMPLES - len(audio) // 2)  # whole frames, so sound never drifts
             start = len(voice) / 2 / media.RATE
             visual, origin = self.visual(shot)
-            segments.append(self.segment(index, shot, visual, frames, words))
+            if origin.startswith("cartoon"):
+                clip, hits = self.cartoon(index, shot, visual, frames, words, spoken_lines, new_set, index == len(shots) - 1)
+                segments.append(clip)
+                audio = sound.mix(bytes(audio), hits)
+            else:
+                segments.append(self.segment(index, shot, visual, frames, words))
             voice += audio
             timeline.append({"id": shot["id"], "section": shot["section"], "start": round(start, 3), "end": round(start + frames / FPS, 3), "visual": origin})
             srt += [(start + g[0]["start"], start + g[-1]["end"], " ".join(x["text"] for x in g)) for g in groups(words, 8)]
@@ -242,12 +341,50 @@ class Renderer:
         for path in self.work.glob("*/*"):  # drop what no shot uses any more
             if path.is_file() and path not in self.used and path.parent.name in {"audio", "visuals", "segments"}:
                 path.unlink()
+        self.thumbnails(shots)
         self.state["render"] = {
             "at": iso(), "final_sha256": sha256(self.folder / "final.mp4"), "script_key": script.content_key(self.state),
             "seconds": round(total, 1), "run_id": os.environ.get("GITHUB_RUN_ID"), "reused": self.count,
+            "thumbnails": {n: sha256(self.folder / n) for n in self.made},
         }
         save(self.state)
         qa.run(self.state, {"seconds": total, "lines": lines, "shots": timeline, "reused": self.count})
+
+    def thumbnails(self, shots: list[dict]) -> None:
+        """thumbnail_A and _B for long videos, unless you put your own there."""
+        made = (self.state.get("render") or {}).get("thumbnails") or {}
+        self.made = []
+        if self.state["format"] != "long" or not self.cfg.get("cast"):
+            return
+        import skia
+
+        from ytos import cartoon
+
+        words = read_json(self.folder / "metadata.json").get("thumbnail_text") or []
+        props = [p["emoji"] for s in shots for p in s["props"]]
+        for i, letter in enumerate("AB"):
+            if any(made.get(p.name) != sha256(p) for p in self.folder.glob(f"thumbnail_{letter}.*")):  # yours
+                continue
+            art = [media.emoji_art(e, self.work / "visuals") for e in list(dict.fromkeys(props))[i:i + 1]]
+            backdrop, _ = self.backdrop(shots[min(i * (len(shots) // 2), len(shots) - 1)])
+            cast = self.cfg["cast"]
+            scene = cartoon.Scene(1280, 720, FPS, 2, cast, [], backdrop=skia.Image.open(str(backdrop)) if backdrop else None, props=[skia.Image.open(str(a)) for a in art if a], prop_times=[0.0] * len(art),
+                                  actions={cast[0]: "gasp" if i == 0 else "laugh", cast[1]: "point" if i == 0 else "gasp"}, index=i * 3, accent=self.cfg["caption_color"])
+            surface = skia.Surface(1280, 720)
+            canvas = surface.getCanvas()
+            scene.draw(canvas, 1.45)
+            text = str(words[i]).upper()[:28] if i < len(words) else ""
+            face = skia.Typeface.MakeFromFile(str(root() / "assets" / "fonts" / "LilitaOne-Regular.ttf"))
+            size = 150.0
+            while text and skia.Font(face, size).measureText(text) > 1160:
+                size -= 6
+            font = skia.Font(face, size)
+            x = (1280 - font.measureText(text)) / 2
+            canvas.drawString(text, x, 150, font, cartoon.line("#1b1220", size * 0.2))
+            canvas.drawString(text, x, 150, font, cartoon.fill(self.cfg["caption_color"] if i == 0 else "#ffffff"))
+            path = self.folder / f"thumbnail_{letter}.jpg"
+            surface.makeImageSnapshot().save(str(path), skia.kJPEG, 90)
+            self.made.append(path.name)
 
     def mux(self, segments: list[Path], voice: bytes, total: float) -> None:
         pcm, listing = self.work / "voice.pcm", self.work / "concat.txt"
@@ -255,7 +392,13 @@ class Renderer:
         write_text(listing, "".join(f"file 'segments/{p.name}'\n" for p in segments))
         raw = ["-f", "s16le", "-ar", media.RATE, "-ac", 1, "-i", pcm]
         track, mixed = self.music(), self.work / "mix.wav"
-        if track:
+        if not track and self.cfg.get("music_mood"):
+            tune = self.work / "tune.pcm"
+            tune.write_bytes(sound.music(total, self.state["video_id"], self.cfg["music_mood"]))
+            media.ffmpeg(*raw, "-f", "s16le", "-ar", media.RATE, "-ac", 1, "-i", tune, "-filter_complex",
+                         f"[0:a]asplit[v][key];[1:a]volume=0.30,afade=t=out:st={max(total - 1.5, 0)}:d=1.5[m];[m][key]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=350[low];[v][low]amix=inputs=2:duration=first:normalize=0", mixed)
+            tune.unlink()
+        elif track:
             media.ffmpeg(*raw, "-stream_loop", "-1", "-i", track, "-filter_complex",
                          f"[1:a]aresample={media.RATE},aformat=channel_layouts=mono,volume=0.10,afade=t=out:st={max(total - 2, 0)}:d=2[m];[0:a][m]amix=inputs=2:duration=first:normalize=0",
                          "-t", total, mixed)

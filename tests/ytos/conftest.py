@@ -11,6 +11,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 SCRIPT = """# Test
 ## S01 | Hook
 [VISUAL: Juu holds a tiny blanket]
+[SCENE: messy bedroom]
+[ACTION: muu shake]
 [TEXT: 3 AM]
 muu: Give me the blanket!
 juu <rate=+10% pitch=+5Hz>: What blanket?
@@ -30,7 +32,7 @@ META = {"title_variants": ["Blanket war | Juu-Muu", "Who stole it?", "3 AM probl
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    for name in ("config/channels.json", "scripts/preflight_check.py", "kidzulagum/topics.txt", "review/index.html"):
+    for name in ("config/channels.json", "scripts/preflight_check.py", "kidzulagum/topics.txt", "review/index.html", "assets/fonts/LilitaOne-Regular.ttf"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / name, tmp_path / name)
     monkeypatch.setenv("YTOS_ROOT", str(tmp_path))

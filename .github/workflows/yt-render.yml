@@ -64,13 +64,15 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-core
+          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 fonts-dejavu-core fonts-noto-core
           pip install -q -r scripts/requirements-ytos.txt
 
       # Voice lines, images and shots from earlier runs, so only what changed is made again.
       - uses: actions/cache@v5
         with:
-          path: pipeline/*/*/work
+          path: |
+            pipeline/*/*/work
+            .cache
           key: yt-work-${{ github.run_id }}
           restore-keys: yt-work-
 
