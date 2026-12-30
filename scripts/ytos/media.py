@@ -3,17 +3,20 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import re
 import shutil
 import subprocess
+import tarfile
 import time
+import unicodedata
 import urllib.parse
 from pathlib import Path
 
 import requests
 
-from .core import YtosError, env, write_json
+from .core import YtosError, env, root, write_json
 
 RATE = 48000
 IMAGES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -83,7 +86,7 @@ def speak(line: dict, voice: dict, path: Path) -> None:
     part = path.with_suffix(".part.mp3")
     if engine == "tone":
         seconds = max(0.4, len(line["text"].split()) * 0.4)
-        ffmpeg("-f", "lavfi", "-i", f"sine=frequency=330:duration={seconds}", "-q:a", "5", part)
+        ffmpeg("-f", "lavfi", "-i", f"sine=frequency=330:duration={seconds},tremolo=f=5:d=0.9", "-q:a", "5", part)
         words = estimate_words(line["text"], seconds)
     else:
         for attempt in range(4):
@@ -132,13 +135,13 @@ def _pollinations(prompt: str, w: int, h: int, seed: int) -> bytes:
 _failures: dict[str, int] = {}
 
 
-def make_image(prompt: str, width: int, height: int, seed: int, path: Path) -> str:
+def make_image(prompt: str, width: int, height: int, seed: int, path: Path, clean: bool = False) -> str:
     """Returns the provider used, or "placeholder" (which QA refuses to pass)."""
     if env("YTOS_IMAGES") != "placeholder":
         scale = 1344 / max(width, height)
         w, h = (int(v * scale) // 8 * 8 for v in (width, height))
         makers = [("cloudflare", _cloudflare)] * bool(env("CLOUDFLARE_ACCOUNT_ID") and env("CLOUDFLARE_API_TOKEN"))
-        makers += [("huggingface", _huggingface)] * bool(env("HF_TOKEN")) + [("pollinations", _pollinations)]
+        makers += [("huggingface", _huggingface)] * bool(env("HF_TOKEN")) + [("pollinations", _pollinations)] * (not clean)  # it stamps its logo
         for name, make in makers:
             for attempt in range(4):
                 if _failures.get(name, 0) >= 8:  # an outage costs minutes, not hours
@@ -155,13 +158,61 @@ def make_image(prompt: str, width: int, height: int, seed: int, path: Path) -> s
                 except (requests.RequestException, RuntimeError, KeyError, ValueError) as error:
                     _failures[name] = _failures.get(name, 0) + 1
                     status = getattr(getattr(error, "response", None), "status_code", type(error).__name__)
-                    print(f"  image from {name} failed ({status})")
+                    said = getattr(getattr(error, "response", None), "text", "") or ""
+                    print(f"  image from {name} failed ({status}) {' '.join(said.split())[:200] if status == 400 else ''}")
                     if attempt < 3:  # keyless Pollinations answers 402 until about 45 seconds have passed
                         time.sleep(45 if status in (402, 429) else 6 * (attempt + 1))
                 finally:
                     part.unlink(missing_ok=True)
     ffmpeg("-f", "lavfi", "-i", f"color=c=0x{seed % 0x808080 + 0x404040:06x}:s={width}x{height}", "-frames:v", "1", path)
     return "placeholder"
+
+
+EMOJI = ("https://registry.npmjs.org/@lobehub/fluent-emoji-3d/-/fluent-emoji-3d-1.1.0.tgz",  # Microsoft Fluent 3D emoji, MIT
+         "Wlq2lVStTnr8BDpIJ0pEnTKO4LuDxxqTEhTvRtD1DLRF0me7ogeRQjKoehDHXuVJ2Qaecgl5wRBv60lUAG3h7g==")
+
+
+def emoji_art(emoji: str, folder: Path) -> Path | None:
+    """The 3D picture for an emoji, kept in the video's work folder. None if the set has no such one."""
+    points = [f"{ord(ch):04x}" for ch in emoji]
+    bare = [x for x in points if x != "fe0f"]
+    path = folder / f"emoji-{'-'.join(bare)}.webp"
+    if path.is_file():
+        return path
+    archive = root() / ".cache" / "emoji-3d.tgz"
+    if not archive.is_file():
+        try:
+            res = requests.get(EMOJI[0], timeout=180)
+            res.raise_for_status()
+        except requests.RequestException as error:
+            raise YtosError(f"Could not download the emoji pictures: {error}") from error
+        if base64.b64encode(hashlib.sha512(res.content).digest()).decode() != EMOJI[1]:
+            raise YtosError("The emoji pictures don't match their checksum")
+        archive.parent.mkdir(exist_ok=True)
+        part = archive.with_suffix(".part")
+        part.write_bytes(res.content)
+        part.replace(archive)
+    with tarfile.open(archive) as tar:
+        for name in ("-".join(points), "-".join(bare), "-".join(bare) + "-fe0f"):
+            try:
+                path.write_bytes(tar.extractfile(f"package/assets/{name}.webp").read())
+                return path
+            except KeyError:
+                continue
+    print(f"  no picture for {emoji}")
+    return None
+
+
+def missing_letters(text: str, family: str) -> list[str]:
+    """Letters the bundled caption font can't draw. Emoji are left to the system font."""
+    import skia
+
+    file = {"Lilita One": "LilitaOne-Regular.ttf", "Coiny": "Coiny-Regular.ttf"}.get(family)
+    if not file:
+        return []
+    face = skia.Typeface.MakeFromFile(str(root() / "assets" / "fonts" / file))
+    letters = sorted({c for c in text if c.isalpha() or unicodedata.category(c).startswith("M") and c != "\ufe0f"})
+    return [c for c, glyph in zip(letters, face.unicharsToGlyphs([ord(c) for c in letters])) if not glyph]
 
 
 # ── Analysis ──

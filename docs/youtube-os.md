@@ -42,6 +42,39 @@ publicly every day with no approval. Adding it switches that on.
 New Google Cloud projects have their uploads locked private until YouTube audits them:
 [youtube-api-audit.md](../cloud/docs/youtube-api-audit.md).
 
+## Google Flow (Kidz Ulagam)
+
+A channel with `"engine": "flow"` gets film-quality clips from Google Flow, made on the owner's PC with their Flow
+account. GitHub does everything else.
+
+1. `yt-render` writes a Tamil script, records the voice, works out each clip's exact length and lists the clips in
+   `pipeline/flow_queue.json`. The video stays `SCRIPTED`.
+2. The PC runs `cloud/flow/start-flow.ps1`. Its worker makes each clip, uploads it to the `flow-clips` release and,
+   after the last one, starts `yt-render` again, which adds voice, captions, frame and music.
+3. You watch and approve as usual.
+
+On the PC, once and then whenever you want clips made:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/gyuv/youtube-ai-agent/claude/epic-cannon-4u9o4s/cloud/flow/start-flow.ps1 -OutFile start-flow.ps1
+powershell -ExecutionPolicy Bypass -File start-flow.ps1
+```
+
+Flow charges about 3 credits a second at 720p and 1 at 360p. The worker never pays over a clip's cap, never makes a
+delivered clip again, and stops at your balance or `FLOW_DAILY_CREDITS`. To have one clip made again, set
+`"take": 2` on that shot in `shots.json`; that buys a new clip. flow-mcp clicks through Google's own page on your
+account: it can break when Google changes the page, and its author notes that automated use may be against Google's terms.
+
+## The cartoon
+
+Channels with `"engine": "cartoon"` (Juu-Muu, paused) use this instead.
+
+
+`scripts/ytos/cartoon.py` draws Milo, Coco, Juu and Muu frame by frame: they blink, move their mouths to the real
+voice, look at each other and act out `[ACTION]` cues, and the camera reframes on every line. Image models only make
+empty backgrounds (Cloudflare; without a key, a drawn landscape or room). Objects are Microsoft Fluent 3D emoji
+(MIT), the caption font is Lilita One (OFL), and music and sound effects are synthesised in `sound.py`.
+
 ## Files
 
 ```

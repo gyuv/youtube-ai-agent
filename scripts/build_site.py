@@ -29,6 +29,7 @@ def video(state: dict) -> dict:
     out.update({
         "title": (state.get("youtube") or {}).get("title") or (meta.get("title_variants") or [state["topic"]])[meta.get("selected_title", 0)],
         "description": meta.get("description", ""), "seconds": (state.get("render") or {}).get("seconds"), "sha": ((state.get("render") or {}).get("final_sha256") or "")[:12],
+        "clips": state.get("flow") if state["status"] == "SCRIPTED" else None,
         "preview": preview_url(state) if state["status"] in ("RENDERED", "APPROVED") and (state.get("render") or {}).get("run_id") else None,
         "problems": [{"level": c["level"], "message": c["message"]} for c in checks if c["level"] != "PASS"],
         "lines": [{"shot": s["id"], "section": s["section"], "text": " ".join(l["text"] for l in s["lines"])} for s in read_json(folder / "shots.json", {"shots": []})["shots"]],

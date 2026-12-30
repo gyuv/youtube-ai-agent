@@ -1,8 +1,8 @@
 ---
 name: yt-run
 description: >-
-  Renders a scripted pipeline video (kidzulagum, juu-muu) with free Edge-TTS
-  voices, AI images or your own clips, captions and FFmpeg, then checks it
+  Renders a scripted pipeline video (kidzulagum, juu-muu) as a cartoon with
+  free Edge-TTS voices, animated hosts or your own clips, captions and FFmpeg, then checks it
   and takes it to review. After a script edit it remakes only the changed
   line and shot. Use for "render this", "run the pipeline", "change line 3
   and re-render", "show me the preview", "approve this video".
@@ -28,13 +28,22 @@ video and what it is waiting for.
   `python scripts/render.py CHANNEL VIDEO_ID`. Voices need access to
   `speech.platform.bing.com`; if that is blocked, use the cloud.
 
+## Kidz Ulagam: Google Flow clips
+
+After a render says `WAITING ... clips are ready`, the owner's PC makes the
+clips (`cloud/flow/start-flow.ps1`, window left open) and starts the final
+render itself. Ask whether the PC is on before looking for another cause. Clips
+cost credits: editing a shot's `[VISUAL]`, or adding `"take": 2` to it in
+`shots.json`, buys a new one, so say so and get a yes. Changing only the words
+is free unless the line gets longer than its clip.
+
 ## Change one line or shot
 
 Edit `script.md` and render again. Unchanged voice lines, images and shots
 are reused, so only the edited line and its shot are made. Any change
 withdraws an approval.
 
-## Use real clips instead of AI images
+## Use real clips instead of the cartoon
 
 - Put `assets/S03.mp4` (or `.jpg`) in the video's folder: it wins over
   everything. This is the way in for **Google Flow** clips.

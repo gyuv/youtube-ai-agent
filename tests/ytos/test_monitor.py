@@ -139,11 +139,12 @@ def test_reach_rates_as_fraction_or_percent():
 def test_cloud_script(repo, monkeypatch):
     details = {"title_variants": ["A", "B", "C"], "description": "Blankets.", "tags": ["x"], "hashtags": ["#couple"], "pinned_comment": "?",
                "thumbnail": {"A": "a", "A_text": "MINE", "B": "b", "B_text": "NO", "palette": ["#FFFFFF", "#000000", "#FF0000"]}}
-    shots = {"shots": [{"section": "Hook", "visual": "Juu [sleeps]", "text": "", "say": ["Juu: Mine\nnow." + " no" * 12, "Narration: The end."]}] * 4}
+    shots = {"shots": [{"section": "Hook", "visual": "Juu [sleeps]", "text": "", "scene": "bedroom", "props": [["\U0001F355", "pizza"], ["x", "bad"]], "actions": {"Juu": "laugh", "bob": "fly"}, "say": ["Juu: Mine\nnow." + " no" * 12, "Narration: The end."]}] * 4}
     monkeypatch.setattr(llm, "ask_json", lambda prompt, check, attempts: check(json.loads(json.dumps(details if "title_variants" in prompt else shots))))
     state = script_gen.generate("juu-muu")
     assert state["status"] == "SCRIPTED" and state["topic"].startswith("Juu and Muu fight")
     text = (folder_of(state) / "script.md").read_text()
+    assert "[SCENE: bedroom]" in text and "[PROP: \U0001F355 pizza]" in text and "[ACTION: juu laugh]" in text
     assert "## S04 | Hook" in text and "narrator: The end." in text
     cfg = monitor.channel("juu-muu")
     assert script_gen.next_topic(cfg) != state["topic"]
@@ -154,7 +155,7 @@ def test_cloud_script(repo, monkeypatch):
 
 
 def test_long_keyless_script_is_written_in_parts(repo, monkeypatch):
-    shot = {"section": "Colors", "visual": "Milo waves", "text": "", "say": ["milo: one two three four five six seven", "both: one two three four five six seven"]}
+    shot = {"section": "Colors", "visual": "Juu waves", "text": "", "say": ["juu: one two three four five six seven", "both: one two three four five six seven"]}
     prompts = []
 
     def ask(prompt, check, attempts):
@@ -162,10 +163,10 @@ def test_long_keyless_script_is_written_in_parts(repo, monkeypatch):
         return check({"shots": [json.loads(json.dumps(shot)) for _ in range(3)]})
 
     monkeypatch.setattr(llm, "ask_json", ask)
-    cfg = monitor.channel("kidzulagum")
+    cfg = monitor.channel("juu-muu")
     text = script_gen.script_text(script_gen.long_by_parts(cfg, "Colors"), "Colors", cfg, 160)
     assert text.count("## S") == 18 and "narrator: one" in text
-    assert len(prompts) == 6 and "nothing yet" in prompts[0] and "milo: one" in prompts[1]
+    assert len(prompts) == 6 and "nothing yet" in prompts[0] and "juu: one" in prompts[1]
 
 
 SRT = "1\n00:00:00,000 --> 00:00:04,000\nHello friends, welcome\n\n2\n00:00:04,000 --> 00:00:09,000\nbefore we start, a long story\n\n3\n00:00:20,000 --> 00:00:24,000\nthe end\n"

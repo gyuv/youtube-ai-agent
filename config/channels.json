@@ -9,38 +9,89 @@
     "outlier_multiple": 3.0,
     "underperformer_multiple": 0.5,
     "formats": {
-      "short": { "width": 1080, "height": 1920, "min_seconds": 12, "max_seconds": 60, "pattern_interrupt_seconds": 5, "caption_words": 3 },
-      "long": { "width": 1920, "height": 1080, "min_seconds": 60, "max_seconds": 900, "pattern_interrupt_seconds": 60, "caption_words": 6 }
+      "short": {
+        "width": 1080,
+        "height": 1920,
+        "min_seconds": 12,
+        "max_seconds": 60,
+        "pattern_interrupt_seconds": 5,
+        "caption_words": 3
+      },
+      "long": {
+        "width": 1920,
+        "height": 1080,
+        "min_seconds": 60,
+        "max_seconds": 900,
+        "pattern_interrupt_seconds": 60,
+        "caption_words": 6
+      }
     }
   },
   "channels": {
     "kidzulagum": {
-      "name": "Kidzulagum",
-      "youtube_channel_id": null,
+      "name": "Kidz Ulagam",
+      "youtube_channel_id": "UCAAxfN0r8DVcJn-sgqFi7Bw",
       "refresh_token_env": "YT_REFRESH_TOKEN_KIDZULAGUM",
-      "language": "en",
+      "language": "ta",
       "made_for_kids": true,
       "category_id": "27",
-      "default_format": "long",
+      "default_format": "short",
       "publish_time": "06:30",
       "ctr_threshold_pct": 4.0,
-      "niche": "2.5D animated early learning for toddlers and preschoolers (ages 2-5)",
-      "tone": "Slow, warm, cheerful, interactive. Ask, pause, repeat. No scary, sad or unsafe content; no brands; no real people.",
-      "hosts": "Milo, a fluffy white Persian cat with big round blue eyes and a small red bow tie; Coco, a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow",
-      "looks": {
-        "milo": "a fluffy white Persian cat with round blue eyes and a small red bow tie",
-        "coco": "a golden-and-white Shih Tzu puppy with a top-knot tied with a pink bow"
+      "engine": "flow",
+      "niche": "Tamil 3D animated stories, rhymes and learning for children aged 2 to 6",
+      "tone": "Warm, playful spoken Tamil, the way an aunt tells a story: short sentences, sounds, questions to the child. No scary, sad or unsafe content; no brands; no real people.",
+      "hosts": "Kittu (கிட்டு), a cheerful baby squirrel who tells the stories and joins in",
+      "characters": [
+        {
+          "name": "Kittu",
+          "also": [
+            "கிட்டு"
+          ],
+          "look": "a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button"
+        }
+      ],
+      "film_style": "High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement",
+      "caption_font": "Coiny",
+      "caption_color": "#FFB703",
+      "caption_words": 2,
+      "frame": {
+        "color": "#FFB703",
+        "label": "Kidz Ulagam",
+        "logo": "assets/brand/kidzulagum.webp"
       },
-      "visual_style": "2.5D animated kids cartoon, ultra-cute, oversized expressive eyes, bright vibrant primary colors, soft studio lighting, clean background",
-      "caption_color": "#FFD93D",
       "voices": {
-        "milo": { "voice": "en-US-AnaNeural", "rate": "-10%", "pitch": "-4Hz" },
-        "coco": { "voice": "en-US-AnaNeural", "rate": "-8%", "pitch": "+12Hz" },
-        "narrator": { "voice": "en-US-AriaNeural", "rate": "-10%", "pitch": "+0Hz" }
+        "kittu": {
+          "voice": "ta-IN-PallaviNeural",
+          "rate": "+0%",
+          "pitch": "+14Hz"
+        },
+        "narrator": {
+          "voice": "ta-IN-PallaviNeural",
+          "rate": "-4%",
+          "pitch": "+2Hz"
+        }
       },
       "music_dir": "kidzulagum/music",
-      "topics_file": "kidzulagum/topics.txt",
-      "topics": []
+      "music_mood": "playful",
+      "topics_file": null,
+      "topics": [
+        "The monkey and the crocodile (Panchatantra)",
+        "The clever rabbit and the lion at the well (Panchatantra)",
+        "The ant and the dove who saved each other",
+        "Two goats on a narrow bridge",
+        "The elephant and the tiny ants",
+        "Colours in Kittu's garden: red, yellow, green, blue",
+        "Vehicle sounds: bus, train, auto, bicycle",
+        "The goose that laid golden eggs",
+        "Kittu learns to share his mangoes",
+        "Farm animals and their sounds",
+        "The fox and the sour grapes",
+        "Washing hands with Kittu",
+        "Shapes around the village: circle, square, triangle",
+        "The boy who cried tiger",
+        "The peacock and the crow: everyone is special"
+      ]
     },
     "juu-muu": {
       "name": "Juu-Muu",
@@ -55,7 +106,7 @@
       "niche": "Cute, funny, relatable slice-of-life animated Shorts starring Juu (panda boyfriend) and Muu (rabbit girlfriend)",
       "tone": "Wholesome relationship comedy: one relatable moment, 4-6 punchy lines, a punchline at the end.",
       "auto_make": false,
-      "hosts": "Juu, a grown-up cartoon panda in a dark grey hoodie and long trousers; Muu, a grown-up cartoon white rabbit in a pastel pink sweater and long trousers",
+      "hosts": "Juu, a laid-back grown-up panda in a grey hoodie; Muu, an energetic grown-up white rabbit in a pink sweater",
       "looks": {
         "juu": "a grown-up cartoon panda bear with a furry panda face, wearing a dark grey hoodie and long trousers",
         "muu": "a grown-up cartoon white rabbit with a furry rabbit face and long ears, wearing a pastel pink sweater and long trousers"
@@ -63,9 +114,21 @@
       "visual_style": "3D animated movie still, talking animals only, no people, no human faces, vibrant, cozy, cinematic soft lighting, highly expressive animal faces",
       "caption_color": "#FF8FC7",
       "voices": {
-        "juu": { "voice": "en-US-GuyNeural", "rate": "+4%", "pitch": "-2Hz" },
-        "muu": { "voice": "en-US-JennyNeural", "rate": "+8%", "pitch": "+8Hz" },
-        "narrator": { "voice": "en-US-AriaNeural", "rate": "+5%", "pitch": "+0Hz" }
+        "juu": {
+          "voice": "en-US-GuyNeural",
+          "rate": "+4%",
+          "pitch": "-2Hz"
+        },
+        "muu": {
+          "voice": "en-US-JennyNeural",
+          "rate": "+8%",
+          "pitch": "+8Hz"
+        },
+        "narrator": {
+          "voice": "en-US-AriaNeural",
+          "rate": "+5%",
+          "pitch": "+0Hz"
+        }
       },
       "music_dir": null,
       "topics_file": null,
@@ -80,7 +143,15 @@
         "Muu reorganises Juu's gaming setup",
         "Rainy day indoors with nothing to do",
         "Juu tries to take the perfect photo of Muu"
-      ]
+      ],
+      "cast": [
+        "juu",
+        "muu"
+      ],
+      "music_mood": "cosy",
+      "set_style": "Cozy animated movie background art, soft painterly 3D look, rounded shapes, warm inviting light",
+      "set_default": "cozy living room with a sofa, a lamp and plants",
+      "engine": "cartoon"
     }
   }
 }

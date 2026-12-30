@@ -65,14 +65,17 @@ Run everything from the repository root.
    # Working title
    ## S01 | Hook
    [VISUAL: Muu yanks the blanket, Juu rolls off the bed]
+   [SCENE: messy bedroom at night]
    [TEXT: 3 AM]
+   [ACTION: muu shake, juu gasp]
    muu <rate=+10% pitch=+5Hz>: Give me the blanket!
    juu: What blanket?
 
    ## S02 | Build
    [VISUAL: ...]
+   [PROP: 🍕 pizza]
    [PAUSE: 0.5]
-   juu: ...
+   juu: I traded it for pizza.
    ```
 
    - **Hook:** the first section is 15 spoken words at most and starts in the
@@ -84,9 +87,22 @@ Run everything from the repository root.
    - **Promise, build, payoff, one ask.** The payoff comes last.
    - Section names become chapters on long videos: name them as a viewer
      would search.
-   - `[VISUAL]` describes one concrete frame, with no lettering in it.
+   - The hosts are animated cartoons; you direct them. `[SCENE]` is the place
+     only, and stays until the next one: 2 to 4 per video. `[PROP]` is an emoji
+     and a word from that shot's line: it pops up as the word is spoken.
+     `[ACTION]` is a host and one of wave, jump, clap, dance, point, spin, gasp,
+     laugh, sad, hide, nod, shake.
+   - `[VISUAL]` says in a few words what happens, for people reading along.
    - Shorts: 60-100 spoken words. Long: about 150 words a minute, fewer for
      toddlers.
+   **Kidz Ulagam (`"engine": "flow"`) is different:** spoken lines in natural
+   spoken Tamil, Tamil script, 8-13 words each; exactly 6 shots, one line per
+   shot, because every shot is a paid Google Flow clip. `[VISUAL]` is the film
+   direction in English, 40-80 words: who does what with what feeling, the
+   place, the light, one camera move. Start it with the action, name Kittu (the
+   look is added), describe any other character in full with the same words
+   every time. No `[SCENE]`, `[PROP]` or `[ACTION]`. The tone is
+   `film_prompt` in `scripts/script_gen.py`.
 4. **`metadata.json`:**
 
    ```json
@@ -106,7 +122,7 @@ Run everything from the repository root.
    or `false` only when this one video differs from its channel.
 5. **`thumbnail_brief.md`:** concepts **A** and **B** that differ in idea, not
    only color; a palette of 3-5 hex colors; text-overlay rules (4 words at
-   most, never the title's words, readable at 120 px wide, clear of the
+   most, also as `"thumbnail_text": ["A", "B"]` in `metadata.json`, never the title's words, readable at 120 px wide, clear of the
    bottom-right corner). Save finished images as `thumbnail_A.jpg` and
    `thumbnail_B.jpg`, 1280x720, under 2 MB (`/yt-thumb` can make them).
 6. **Clean** the spoken lines with `/yt-human`, then check it all in:

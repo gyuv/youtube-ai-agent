@@ -4,10 +4,14 @@
     ## S01 | Hook
     [VISUAL: what the viewer sees]
     [TEXT: words on screen]
+    [SCENE: sunny kitchen with a big window]
+    [PROP: 🍎 apple, 🍌 banana]
+    [ACTION: milo jump, coco clap]
     [PAUSE: 0.8]
     milo: Hello friends!
     coco <rate=+10% pitch=+5Hz>: Can you say red?
 
+SCENE is the background and stays until the next SCENE. A PROP pops up when its word is spoken.
 One spoken line per line. Speakers are the channel's voices in config/channels.json.
 Blank lines, "> notes" and <!-- comments --> are ignored; anything else is an error, so a typo
 can never drop a line silently.
@@ -20,11 +24,12 @@ from .core import YtosError, channel, key_of, read_json, sha256, write_json
 from .state import folder_of
 
 SHOT = re.compile(r"^##\s+(S\d{2,3})\s*\|\s*(.+?)\s*$")
-CUE = re.compile(r"^\[(VISUAL|TEXT|PAUSE):\s*(.*?)\s*\]$", re.I)
+CUE = re.compile(r"^\[(VISUAL|TEXT|PAUSE|SCENE|PROP|ACTION):\s*(.*?)\s*\]$", re.I)
 LINE = re.compile(r"^([A-Za-z][\w-]*)\s*(?:<([^>]*)>)?\s*:\s*(.+)$")
 TAG = {"rate": re.compile(r"^[+-]\d{1,3}%$"), "volume": re.compile(r"^[+-]\d{1,3}%$"), "pitch": re.compile(r"^[+-]\d{1,3}Hz$")}
 WORDS_PER_MINUTE = 150
-KEEP = ("source", "seed", "motion")  # shots.json fields script.md doesn't carry
+ACTIONS = ["wave", "jump", "clap", "dance", "point", "spin", "gasp", "laugh", "sad", "hide", "nod", "shake"]
+KEEP = ("source", "seed", "motion", "take")  # shots.json fields script.md doesn't carry
 
 
 def parse(text: str, cfg: dict) -> list[dict]:
@@ -38,7 +43,7 @@ def parse(text: str, cfg: dict) -> list[dict]:
         if match := SHOT.match(line):
             if any(s["id"] == match[1] for s in shots):
                 raise YtosError(f"{where}: shot {match[1]} appears twice")
-            shots.append({"id": match[1], "section": match[2], "visual": "", "on_screen_text": "", "pause": 0.0, "lines": []})
+            shots.append({"id": match[1], "section": match[2], "visual": "", "on_screen_text": "", "scene": "", "props": [], "actions": {}, "pause": 0.0, "lines": []})
             continue
         if not shots:
             raise YtosError(f"{where}: expected a shot heading such as '## S01 | Hook' first")
@@ -50,6 +55,21 @@ def parse(text: str, cfg: dict) -> list[dict]:
                     shot["pause"] = min(max(float(match[2].rstrip("s")), 0.0), 10.0)
                 except ValueError as error:
                     raise YtosError(f"{where}: PAUSE needs seconds, e.g. [PAUSE: 0.8]") from error
+            elif kind == "SCENE":
+                shot["scene"] = match[2]
+            elif kind == "PROP":
+                for part in match[2].split(","):
+                    emoji, _, word = part.strip().partition(" ")
+                    if not emoji or emoji.isascii():
+                        raise YtosError(f"{where}: PROP needs an emoji and its word, e.g. [PROP: 🍎 apple]")
+                    shot["props"].append({"emoji": emoji, "word": word.strip()})
+                shot["props"] = shot["props"][:5]
+            elif kind == "ACTION":
+                for part in match[2].lower().split(","):
+                    who, _, what = part.strip().partition(" ")
+                    if who not in cfg["voices"] or what.strip() not in ACTIONS:
+                        raise YtosError(f"{where}: ACTION is a host and one of {', '.join(ACTIONS)}. Got {part.strip()!r}")
+                    shot["actions"][who] = what.strip()
             else:
                 shot["visual" if kind == "VISUAL" else "on_screen_text"] = match[2]
             continue
@@ -92,7 +112,8 @@ def sync(state: dict) -> dict:
 
 
 def words(text: str) -> int:
-    return len(re.findall(r"[^\W_]+(?:['’][^\W_]+)*", text))
+    """By spaces and dashes: splitting on letters breaks Tamil, whose vowel signs aren't letters to Python."""
+    return sum(any(c.isalnum() for c in part) for part in re.split(r"[\s—–]+", text))
 
 
 def content_key(state: dict) -> str:

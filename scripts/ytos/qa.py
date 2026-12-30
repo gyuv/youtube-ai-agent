@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .core import channel, iso, read_json, sha256, write_json, write_text
-from .media import detect, loudness, probe
+from .media import detect, loudness, missing_letters, probe
 from .script import words
 from .state import folder_of
 
@@ -60,9 +60,15 @@ def run(state: dict, info: dict) -> list[dict]:
 
     if any(l["engine"] != "edge" for l in info["lines"]):
         add(False, "placeholder_voice", "test tones are standing in for the voice")
+    missing = missing_letters("".join(l["text"] for l in info["lines"]) + "".join(info.get("titles", [])), cfg.get("caption_font", "Lilita One"))
+    add(not missing, "caption_font", "the caption font has every letter" if not missing else f"captions would show empty boxes for: {' '.join(missing[:12])}")
     fake = [s["id"] for s in info["shots"] if s["visual"] == "placeholder"]
     if fake:
         add(False, "placeholder_visual", f"no image could be made for {', '.join(fake)}: render again, or add assets/{fake[0]}.jpg")
+
+    plain = [s["id"] for s in info["shots"] if s["visual"] == "cartoon, drawn set"]
+    if plain:
+        add(False, "drawn_set", f"simple built-in background on {', '.join(plain)}: the picture service gave none", "WARN")
 
     write_json(folder / "qa.json", {"final_sha256": sha256(final), "checked_at": iso(), "checks": checks})
     shown = checks + preflight(state)

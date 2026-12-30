@@ -13,12 +13,16 @@ from .core import YtosError, env
 def _gemini(prompt: str) -> str:
     last = None
     for model in (env("GEMINI_MODEL") or "gemini-3.7-flash", env("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash-lite"):
-        res = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            headers={"x-goog-api-key": env("GEMINI_API_KEY")},
-            json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}},
-            timeout=180,
-        )
+        try:
+            res = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": env("GEMINI_API_KEY")},
+                json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}},
+                timeout=240,
+            )
+        except requests.RequestException as error:  # busy: the lighter model may still answer
+            last = f"{model}: {type(error).__name__}"
+            continue
         if res.ok:
             return "".join(p.get("text", "") for p in res.json()["candidates"][0]["content"]["parts"])
         last = f"{model}: HTTP {res.status_code}"
@@ -60,7 +64,7 @@ def ask_json(prompt: str, check=lambda data: data, attempts: int = 2):
                 time.sleep(45)  # free services limit how often you may ask
             try:
                 text = call(prompt + feedback)
-                result = check(json.loads(text[text.index("{"): text.rindex("}") + 1], strict=False))
+                result = check(json.JSONDecoder(strict=False).raw_decode(text[text.index("{"):])[0])
                 print(f"Text from {name}")
                 return result
             except (requests.RequestException, RuntimeError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
