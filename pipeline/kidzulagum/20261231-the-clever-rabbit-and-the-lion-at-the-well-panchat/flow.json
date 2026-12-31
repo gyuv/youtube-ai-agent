@@ -1,0 +1,74 @@
+{
+  "jobs": [
+    {
+      "shot": "S01",
+      "key": "a564bf8beaaf52f58e62",
+      "base": "049ff77fb62553e0d8cd",
+      "seconds": 7,
+      "aspect": "9:16",
+      "prompt": "Kittu pops up upside down from a hollow tree log, shaking his bushy tail playfully like a silly elephant trunk. The lush green forest background glows with soft morning sunlight filtering through leafy branches. Kittu giggles with wide curious eyes as dew drops sparkle around him. Camera executes a fast playful push in. Kittu is a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": [
+        {
+          "name": "Kittu",
+          "also": [
+            "கிட்டு"
+          ],
+          "look": "a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button"
+        }
+      ]
+    },
+    {
+      "shot": "S02",
+      "key": "83b71413400793d3d9d2",
+      "base": "3f44b73480d475999e72",
+      "seconds": 7,
+      "aspect": "9:16",
+      "prompt": "A grumpy golden-furred baby lion with a fluffy orange mane and a red polka-dot bandana stomps heavily across lush forest grass, puffing his round cheeks and roaring with a comically furrowed brow. Yellow buttercups shake under his paws beneath dappled afternoon sunlight. Camera follows along in a low tracking shot. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": []
+    },
+    {
+      "shot": "S03",
+      "key": "7908b73c771e531795a8",
+      "base": "444f260ec37dcbb22d80",
+      "seconds": 8,
+      "aspect": "9:16",
+      "prompt": "A tiny fluffy white bunny with pink floppy ears and a blue striped vest hops boldly in front of the grumpy golden-furred baby lion with a fluffy orange mane and a red polka-dot bandana, pointing one paw toward a distant stone well. Soft golden light warms the scene. Camera slowly zooms in. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": []
+    },
+    {
+      "shot": "S04",
+      "key": "bce7e1ca4adc40af1f1a",
+      "base": "544fa3be64aecca15ac3",
+      "seconds": 7,
+      "aspect": "9:16",
+      "prompt": "The grumpy golden-furred baby lion with a fluffy orange mane and a red polka-dot bandana leans over an ancient mossy stone well, widening his eyes in surprise at the shimmering clear water. The tiny fluffy white bunny with pink floppy ears and a blue striped vest watches closely. Camera performs a gentle orbit. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": []
+    },
+    {
+      "shot": "S05",
+      "key": "c14ea99b61209e37e6af",
+      "base": "39c55baee38c771debee",
+      "seconds": 8,
+      "aspect": "9:16",
+      "prompt": "The grumpy golden-furred baby lion with a fluffy orange mane and a red polka-dot bandana tumbles backward onto the soft grass in cheerful laughter, while the tiny fluffy white bunny with pink floppy ears and a blue striped vest happily claps hands beside him under gentle sunbeams. Camera slowly cranes up. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": []
+    },
+    {
+      "shot": "S06",
+      "key": "96b23fe44212ddf1b8fe",
+      "base": "2d2739e36b9b817eca8e",
+      "seconds": 8,
+      "aspect": "9:16",
+      "prompt": "Kittu sits happily on a flowering forest branch, swaying his bushy tail and clapping his tiny paws with a warm, beaming smile right at the viewer. Golden fairy-dust sparkles float across the vibrant jungle background as Kittu tilts his head playfully. Camera holds an intimate over the shoulder close-up. Kittu is a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button. High-end 3D animated feature film for young children, soft detailed fur, warm golden light, rich colourful Indian village and forest settings, shallow depth of field, gentle camera movement. One continuous shot, no cuts. No text, letters, captions or logos anywhere. No real people.",
+      "characters": [
+        {
+          "name": "Kittu",
+          "also": [
+            "கிட்டு"
+          ],
+          "look": "a chubby glossy 3D cartoon baby squirrel with golden-orange fur, cream belly and muzzle, three brown stripes on the forehead, a small red dot between the brows, big round brown eyes, rosy cheeks, two small front teeth, a little tuft of hair, a big bushy brown-striped tail, and a turquoise waistcoat fastened with one round gold button"
+        }
+      ]
+    }
+  ]
+}
